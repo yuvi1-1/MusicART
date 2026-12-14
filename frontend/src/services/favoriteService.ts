@@ -1,4 +1,5 @@
-const API_URL = "http://localhost:5050/api/favorites";
+import { API_BASE_URL } from "./config";
+const API_URL = `${API_BASE_URL}/api/favorites`;
 
 export interface FavoriteAlbum {
   _id: string;
