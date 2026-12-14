@@ -1,6 +1,8 @@
 // Spotify API credentials
-const CLIENT_ID = '7c6999af0ece469f9cc107b387e5e8d3'; // Replace with your Spotify Client ID
-const CLIENT_SECRET = '84dc4f0805c64cd6bde6c03e92078ff8'; // Replace with your Spotify Client Secret
+// Legacy static prototype. Never commit credentials: paste your own
+// Spotify app's client ID and secret here only for local testing.
+const CLIENT_ID = ''; // your Spotify Client ID
+const CLIENT_SECRET = ''; // your Spotify Client Secret
 
 // Spotify API endpoints
 const TOKEN_ENDPOINT = 'https://accounts.spotify.com/api/token';
