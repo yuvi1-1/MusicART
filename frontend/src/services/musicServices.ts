@@ -1,6 +1,7 @@
+import { API_BASE_URL } from "./config";
 import type { Album, Track } from "../types/music";
 
-const API_URL = "http://localhost:5050/api/music";
+const API_URL = `${API_BASE_URL}/api/music`;
 
 export async function searchAlbums(query: string): Promise<Album[]> {
   const response = await fetch(`${API_URL}/search?q=${encodeURIComponent(query)}`);
