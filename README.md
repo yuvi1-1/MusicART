@@ -30,7 +30,9 @@ frontend/ (React + Vite)  ──HTTP──▶  backend/ (Express)  ──▶  Mo
 
 ```
 backend/
-  server.js        Express app and MongoDB connection
+  app.js           Express app and routes
+  server.js        MongoDB connection and startup
+  __tests__/       API tests (Jest + Supertest)
   routes/          auth, music, reviews, favorites, diary
   controllers/     request handlers
   models/          User, Review, Favorite, DiaryEntry
@@ -57,6 +59,7 @@ cd backend
 cp .env.example .env   # then fill in MONGO_URI and JWT_SECRET
 npm install
 npm run dev            # http://localhost:5050
+npm test               # Jest + Supertest API tests
 ```
 
 ### Frontend setup
