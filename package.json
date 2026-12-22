@@ -1,0 +1,9 @@
+{
+  "name": "musicart",
+  "private": true,
+  "description": "Every album you hear, drawn.",
+  "license": "MIT",
+  "engines": {
+    "node": "22.x"
+  }
+}

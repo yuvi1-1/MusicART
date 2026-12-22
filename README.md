@@ -24,6 +24,7 @@
 - **One album, many prints**: every album page shows how everyone heard it
 - **Sharing**: a story-size picture, and links that show the print when pasted into a chat
 - **Diary**: notes for everyone or only you, listening dates and repeat listens
+- **Album clubs**: up to eight friends hear one album a week. Prints stay hidden until everyone is done, then all the covers come off at once
 - **Saved albums** to hear later
 
 ## Run it
@@ -38,7 +39,7 @@ For development, with Node.js 22 and a MongoDB database:
 
 ```bash
 cd backend
-cp .env.example .env           # fill in MONGO_URI and JWT_SECRET
+cp .env.example .env           # fill in MONGO_URI
 npm install
 npm run dev                    # http://localhost:5050
 
@@ -74,6 +75,7 @@ backend/
   services/albums.js      Fetches each album once, then keeps our own copy
   services/palette.js     Takes five colours from a cover
   services/previewImage.js  Draws the picture shown for shared links
+  services/clubs.js       Decides when a club's prints are revealed
   controllers/ models/ routes/ middleware/
   scripts/migrate-to-prints.js
 frontend/src/
@@ -98,6 +100,12 @@ Apple allows about 20 searches a minute for the whole server. Albums and searche
 | GET | `/api/prints/:id` | | One print |
 | PUT, DELETE | `/api/prints/:id` | ✓ | Change or delete your print |
 | GET | `/api/galleries/:handle` | | Someone's gallery |
+| GET, POST | `/api/clubs` | ✓ | Your clubs; start one |
+| GET | `/api/clubs/:id` | ✓ | One of your clubs, its open week and past albums |
+| GET, POST | `/api/clubs/join/:code` | POST only | See an invite; accept it |
+| POST | `/api/clubs/:id/rounds` | ✓ | Pick the next album |
+| DELETE | `/api/clubs/:id/rounds/current` | ✓ | Undo a pick before anyone has made a print |
+| DELETE | `/api/clubs/:id/members/:userId` | ✓ | Leave (`me`), or remove someone from a club you started |
 | POST | `/api/favorites` | ✓ | Save an album for later |
 | GET | `/api/favorites/me` | ✓ | Your saved albums |
 | DELETE | `/api/favorites/:albumId` | ✓ | Remove a saved album |
@@ -106,7 +114,9 @@ Prints, galleries and albums also have a `/preview.png`. Signed-in routes expect
 
 ## Hosting
 
-The Docker image runs the website and the API together, so it needs one service and one MongoDB database. Set `MONGO_URI`, `JWT_SECRET` and `PUBLIC_URL`, and `TRUST_PROXY=1` on hosts such as Render, Railway or Fly. See [`backend/.env.example`](backend/.env.example).
+**Vercel** (free): import this repository and add MongoDB Atlas from the project's Storage tab. That sets `MONGODB_URI`, and nothing else is needed. [`vercel.json`](vercel.json) holds the rest: pages come from the CDN, and `api/index.js` answers the API and shared links.
+
+**Anywhere with Docker**: the image runs the website and the API together, so it needs one service and one MongoDB database. Set `MONGO_URI` and `PUBLIC_URL`, and `TRUST_PROXY=1` behind a proxy. See [`backend/.env.example`](backend/.env.example).
 
 ## License
 
