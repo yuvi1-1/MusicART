@@ -1,7 +1,7 @@
 const Album = require("../models/Album");
 const Cache = require("./cache");
 const itunes = require("./itunes");
-const { paletteFromCover, standInPalette } = require("./palette");
+const { paletteFromCover, standInPalette, PALETTE_VERSION } = require("./palette");
 const { HttpError } = require("../middleware/errors");
 
 const searches = new Cache(500, 60 * 60 * 1000);
@@ -13,7 +13,11 @@ const BUSY = "Music search is busy. Try again in a minute.";
 
 async function readPalette(album) {
   try {
-    return { palette: await paletteFromCover(album.artworkUrl), paletteFromCover: true };
+    return {
+      palette: await paletteFromCover(album.artworkUrl),
+      paletteFromCover: true,
+      paletteVersion: PALETTE_VERSION,
+    };
   } catch (error) {
     console.error(`Could not read the cover of album ${album.albumId}:`, error.message);
     return { palette: standInPalette(album.albumId), paletteFromCover: false };
@@ -43,7 +47,8 @@ async function getAlbum(albumId, options) {
 
   const saved = await Album.findOne({ albumId });
   if (saved) {
-    if (!saved.paletteFromCover && saved.artworkUrl) {
+    const upToDate = saved.paletteFromCover && saved.paletteVersion === PALETTE_VERSION;
+    if (!upToDate && saved.artworkUrl) {
       const next = await readPalette(saved);
       if (next.paletteFromCover) await saved.set(next).save();
     }

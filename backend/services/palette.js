@@ -8,10 +8,14 @@ const { createCanvas, loadImage } = require("@napi-rs/canvas");
 // in Oklab, a colour space where distances match what the eye sees. Unlike
 // Afterimage, a print can sit on light paper as well as dark.
 
-const SIZE = 64;
+const SIZE = 96;
+
+// Raise this when the picking changes, and saved albums get fresh colours the
+// next time someone opens them. Prints already hung keep the colours they have.
+const PALETTE_VERSION = 2;
 
 async function paletteFromCover(artworkUrl) {
-  const { data } = await axios.get(artworkUrl.replace("600x600", "100x100"), {
+  const { data } = await axios.get(artworkUrl.replace("600x600", "200x200"), {
     responseType: "arraybuffer",
     timeout: 10_000,
     maxContentLength: 5_000_000,
@@ -62,7 +66,39 @@ function paletteFromPixels(rgba) {
     chroma(g) * Math.sqrt(g.share) * (chroma(g) > 0.03 && chroma(main) > 0.03 ? 0.35 + hueGap(g, main) / Math.PI : 0.6);
   const accent = others.sort((a, b) => accentScore(b) - accentScore(a))[0] || main;
 
-  return buildPalette({ paper: paper.c, main: main.c, accent: accent.c });
+  // A thin bright streak or a small logo is often what people remember about a
+  // sleeve, but it is too small to win a group of its own.
+  const spot = spotColour(pixels, main.c, paper.c);
+  const useSpot = spot && Math.hypot(spot[1], spot[2]) > chroma(accent) * 1.4;
+
+  return buildPalette({ paper: paper.c, main: main.c, accent: useSpot ? spot : accent.c });
+}
+
+/** The strongest vivid colour in a hue clearly unlike main, even if it covers very little. */
+function spotColour(pixels, main, paper) {
+  const HUES = 24;
+  const hueOf = (c) => Math.floor(((Math.atan2(c[2], c[1]) / (2 * Math.PI) + 1) % 1) * HUES);
+  const mainHue = Math.hypot(main[1], main[2]) > 0.03 ? hueOf(main) : null;
+
+  const bins = Array.from({ length: HUES }, () => []);
+  for (const p of pixels) {
+    if (Math.hypot(p[1], p[2]) > 0.1 && distance(p, paper) > 0.15) bins[hueOf(p)].push(p);
+  }
+
+  let best = null;
+  let bestScore = 0;
+  for (let h = 0; h < HUES; h++) {
+    const gap = mainHue === null ? HUES : Math.min((h - mainHue + HUES) % HUES, (mainHue - h + HUES) % HUES);
+    if (gap < 3) continue;
+    const near = [...bins[(h + HUES - 1) % HUES], ...bins[h], ...bins[(h + 1) % HUES]];
+    if (near.length < pixels.length * 0.005) continue;
+    // Average only the most vivid quarter: thin lines blur into what is around them.
+    near.sort((a, b) => Math.hypot(b[1], b[2]) - Math.hypot(a[1], a[2]));
+    const colour = average(near.slice(0, Math.ceil(near.length / 4)));
+    const score = Math.hypot(colour[1], colour[2]) * near.length ** 0.25;
+    if (score > bestScore) [best, bestScore] = [colour, score];
+  }
+  return best;
 }
 
 /** Moves the picked colours far enough apart to read clearly on the paper. */
@@ -169,4 +205,4 @@ function toHex([L, a, b]) {
     .join("")}`;
 }
 
-module.exports = { paletteFromCover, paletteFromPixels, standInPalette };
+module.exports = { paletteFromCover, paletteFromPixels, standInPalette, PALETTE_VERSION };

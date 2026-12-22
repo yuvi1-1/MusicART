@@ -26,6 +26,8 @@ const albumSchema = new mongoose.Schema(
     palette: { type: [String], required: true },
     // False when the cover could not be read and stand-in colours were used.
     paletteFromCover: { type: Boolean, default: false },
+    // Which version of the colour picker chose them (PALETTE_VERSION).
+    paletteVersion: { type: Number, default: 1 },
   },
   {
     timestamps: true,
