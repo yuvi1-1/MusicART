@@ -5,6 +5,8 @@ const Club = require("../models/Club");
 const User = require("../models/User");
 const Print = require("../models/Print");
 const albums = require("../services/albums");
+const { duetOf } = require("../services/duet");
+const { printsOf } = require("../services/year");
 
 // Serves the built website. Chat apps do not run JavaScript, so the title and
 // picture of a shared link have to be in the HTML before it leaves the server.
@@ -70,6 +72,41 @@ function pageRoutes(siteFolder) {
       title: `${owner.username}'s gallery on MusicART`,
       description: owner.bio || `${count} ${count === 1 ? "print" : "prints"} from the albums ${owner.username} has been hearing.`,
       image: count ? `/api/galleries/${owner.handle}/preview.png` : undefined,
+    };
+  }));
+
+  router.get("/@:handle/:year", page(async (req) => {
+    if (!/^\d{4}$/.test(req.params.year)) return {};
+    const owner = await User.findOne({ handle: req.params.handle.toLowerCase() });
+    const count = owner && (await printsOf(owner, Number(req.params.year))).length;
+    return owner && {
+      title: `${owner.username}'s ${req.params.year} in one print`,
+      description: `${count} ${count === 1 ? "listen" : "listens"}, one ring each, drawn by MusicART.`,
+      image: count ? `/api/galleries/${owner.handle}/years/${req.params.year}/preview.png?v=${count}` : undefined,
+    };
+  }));
+
+  router.get("/duet/:left", page(async (req) => {
+    const owner = await User.findOne({ handle: req.params.left.toLowerCase() });
+    return owner && {
+      title: `Make a duet with ${owner.username}`,
+      description: "Your taste and theirs in one print, with the albums you agree and fight about.",
+    };
+  }));
+
+  router.get("/duet/:left/:right", page(async (req) => {
+    const [left, right] = await Promise.all(
+      [req.params.left, req.params.right].map((handle) => User.findOne({ handle: handle.toLowerCase() }))
+    );
+    if (!left || !right || left._id.equals(right._id)) return null;
+    const duet = await duetOf(left, right);
+    return {
+      title: `${left.username} and ${right.username}, a duet`,
+      description:
+        duet.percent === null
+          ? "Two people's taste in one print, drawn by MusicART."
+          : `${duet.percent}% in tune across ${duet.shared.length} ${duet.shared.length === 1 ? "album" : "albums"}. See what they fight about.`,
+      image: duet.isReady ? `/api/duets/${left.handle}/${right.handle}/preview.png?v=${duet.counts.join("-")}-${duet.percent}` : undefined,
     };
   }));
 

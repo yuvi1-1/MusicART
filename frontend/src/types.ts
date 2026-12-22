@@ -1,6 +1,6 @@
-import type { Art } from "../../shared/print-engine.mjs";
+import type { Art, Form, RingArt } from "../../shared/print-engine.mjs";
 
-export type { Art };
+export type { Art, RingArt };
 
 export interface AlbumSummary {
   albumId: string;
@@ -90,6 +90,43 @@ export interface FoundPerson {
   isFollowing: boolean;
   /** Why they are suggested to you. */
   reason?: string;
+}
+
+export interface Year {
+  owner: { username: string; handle: string };
+  year: number;
+  facts: {
+    listens: number;
+    albums: number;
+    seconds: number;
+    top: Print[];
+    artist: { name: string; albums: number } | null;
+    mood: Form | null;
+    month: { index: number; listens: number } | null;
+  };
+  prints: Print[];
+  art: RingArt | null;
+}
+
+export interface Pair {
+  left: Print;
+  right: Print;
+}
+
+export interface Duet {
+  people: [FoundPerson, FoundPerson];
+  /** How many albums each person has printed. */
+  counts: [number, number];
+  isReady: boolean;
+  /** How alike they heard the albums they share, or null if they share none. */
+  percent: number | null;
+  sharedCount: number;
+  agree: Pair[];
+  fight: Pair[];
+  artists: string[];
+  forLeft: Print[];
+  forRight: Print[];
+  art: RingArt | null;
 }
 
 export interface Round {

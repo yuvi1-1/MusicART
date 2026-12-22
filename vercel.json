@@ -23,6 +23,9 @@
     { "source": "/album/:id", "destination": "/api" },
     { "source": "/join/:code", "destination": "/api" },
     { "source": "/@:handle", "destination": "/api" },
+    { "source": "/@:handle/:page", "destination": "/api" },
+    { "source": "/duet/:left", "destination": "/api" },
+    { "source": "/duet/:left/:right", "destination": "/api" },
     { "source": "/(.*)", "destination": "/index.html" }
   ]
 }

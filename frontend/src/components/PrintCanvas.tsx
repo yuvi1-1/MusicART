@@ -1,9 +1,9 @@
 import { useEffect, useRef } from "react";
 import { layoutPrint, paintPrint, type PrintLayout } from "../../../shared/print-engine.mjs";
-import type { Art } from "../types";
+import type { Art, RingArt } from "../types";
 
 interface Props {
-  art: Art;
+  art: Art | RingArt;
   label: string;
   /** Draw the print on, track by track, the first time it appears. */
   drawOn?: boolean;
@@ -71,7 +71,11 @@ function PrintCanvas({ art, label, drawOn = false, quick = false }: Props) {
     };
   }, [art, drawOn, quick]);
 
-  return <canvas ref={canvas} className="print" role="img" aria-label={label} aria-hidden={!label || undefined} style={{ backgroundColor: art.palette[0] }} />;
+  // Shown until the drawing is ready.
+  const papers = "papers" in art ? art.papers : [art.palette[0]];
+  const paper = papers.length > 1 ? `linear-gradient(90deg, ${papers[0]} 50%, ${papers[1]} 50%)` : papers[0];
+
+  return <canvas ref={canvas} className="print" role="img" aria-label={label} aria-hidden={!label || undefined} style={{ background: paper }} />;
 }
 
 export default PrintCanvas;

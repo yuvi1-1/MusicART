@@ -25,6 +25,9 @@
 - **Sharing**: a story-size picture, and links that show the print when pasted into a chat
 - **Diary**: notes for everyone or only you, listening dates and repeat listens
 - **Album clubs**: up to eight friends hear one album a week. Prints stay hidden until everyone is done, then all the covers come off at once
+- **Your year in one print** at `/@name/2026`: every listen is a ring, from January at the centre to December at the edge
+- **Duets** at `/duet/name/name`: two people's taste in one print, with what they agree on, fight about and should play each other next
+- **Following**: new prints from people you follow, on your home page
 - **Saved albums** to hear later
 
 ## Run it
@@ -77,6 +80,8 @@ backend/
   services/previewImage.js  Draws the picture shown for shared links
   services/clubs.js       Decides when a club's prints are revealed
   services/people.js      Who follows whom
+  services/year.js        A year of listening as rings, and what stands out
+  services/duet.js        Where two people agree and disagree
   controllers/ models/ routes/ middleware/
   scripts/migrate-to-prints.js
 frontend/src/
@@ -106,6 +111,8 @@ Apple allows about 20 searches a minute for the whole server. Albums and searche
 | GET | `/api/people/suggested` | ✓ | Who to follow next |
 | GET | `/api/people/:handle/followers`, `/following` | | Lists of people |
 | PUT, DELETE | `/api/people/:handle/follow` | ✓ | Follow or unfollow |
+| GET | `/api/galleries/:handle/years/:year` | | Someone's year as one drawing, with facts |
+| GET | `/api/duets/:left/:right` | | Two people's taste in one drawing |
 | GET, POST | `/api/clubs` | ✓ | Your clubs; start one |
 | GET | `/api/clubs/:id` | ✓ | One of your clubs, its open week and past albums |
 | GET, POST | `/api/clubs/join/:code` | POST only | See an invite; accept it |
@@ -116,7 +123,7 @@ Apple allows about 20 searches a minute for the whole server. Albums and searche
 | GET | `/api/favorites/me` | ✓ | Your saved albums |
 | DELETE | `/api/favorites/:albumId` | ✓ | Remove a saved album |
 
-Prints, galleries and albums also have a `/preview.png`. Signed-in routes expect `Authorization: Bearer <token>`.
+Prints, galleries, albums, years and duets also have a `/preview.png`. Signed-in routes expect `Authorization: Bearer <token>`.
 
 ## Hosting
 

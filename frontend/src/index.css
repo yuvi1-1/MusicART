@@ -971,6 +971,118 @@ blockquote {
   color: var(--quiet);
 }
 
+/* Years and duets */
+
+.years {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px 22px;
+}
+
+.exhibit-print > .hint {
+  margin-top: 14px;
+}
+
+.best,
+.ratings {
+  width: 100%;
+  max-width: 560px;
+}
+
+.best {
+  counter-reset: place;
+  border-top: 1.5px solid var(--ink);
+}
+
+.best li {
+  display: grid;
+  grid-template-columns: 1.6em minmax(0, 1fr) auto;
+  align-items: center;
+  gap: 0 12px;
+  padding: 10px 0 8px;
+  border-bottom: 1px solid var(--line);
+  counter-increment: place;
+}
+
+.best li::before {
+  content: counter(place);
+  font-size: 1.3rem;
+  font-weight: 800;
+}
+
+.best a,
+.ratings a:has(b) {
+  color: inherit;
+  text-decoration: none;
+}
+
+.best a:hover b,
+.ratings a:hover b {
+  text-decoration: underline;
+}
+
+.best b,
+.ratings b {
+  display: block;
+  line-height: 1.25;
+}
+
+.best a span,
+.ratings a span {
+  color: var(--quiet);
+}
+
+.add-more {
+  display: grid;
+  gap: 10px;
+}
+
+.sides {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  margin-top: 8px;
+  font-weight: 700;
+  text-align: center;
+  overflow-wrap: anywhere;
+}
+
+.ratings h2 {
+  margin-bottom: 4px;
+  font-size: 1.2rem;
+}
+
+.ratings li {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 4px 24px;
+  padding: 8px 0 6px;
+  border-bottom: 1px solid var(--line);
+}
+
+.ratings li > span {
+  flex: none;
+}
+
+.bigger {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 40px clamp(28px, 5vw, 72px);
+}
+
+.bigger figure {
+  display: grid;
+  align-content: start;
+  gap: 18px;
+  margin: 0;
+}
+
+.bigger figcaption {
+  display: grid;
+  gap: 4px;
+  max-width: 30em;
+}
+
 /* Clubs */
 
 .lead {
@@ -1244,7 +1356,8 @@ main > section > h2 a {
     row-gap: 24px;
   }
 
-  .legend {
+  .legend,
+  .bigger {
     grid-template-columns: minmax(0, 1fr);
   }
 

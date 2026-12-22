@@ -8,6 +8,7 @@ import AuthPage from "./pages/AuthPage";
 import ClubPage from "./pages/ClubPage";
 import ClubsPage from "./pages/ClubsPage";
 import ComposePage from "./pages/ComposePage";
+import { DuetInvitePage, DuetPage } from "./pages/DuetPage";
 import GalleryPage from "./pages/GalleryPage";
 import HomePage from "./pages/HomePage";
 import JoinPage from "./pages/JoinPage";
@@ -17,6 +18,7 @@ import PrintPage from "./pages/PrintPage";
 import SavedPage from "./pages/SavedPage";
 import SearchPage from "./pages/SearchPage";
 import StartPage from "./pages/StartPage";
+import YearPage from "./pages/YearPage";
 
 function ScrollToTop() {
   const { pathname } = useLocation();
@@ -34,13 +36,21 @@ function NameRoute() {
   return name.startsWith("@") ? <GalleryPage key={name} handle={name.slice(1)} /> : <NotFoundPage />;
 }
 
-/** Pages inside a gallery, like /@name/followers. */
+/** Pages inside a gallery, like /@name/followers and /@name/2026. */
 function NamePage() {
   const { name = "", page = "" } = useParams();
   if (name.startsWith("@") && (page === "followers" || page === "following")) {
     return <PeoplePage key={name + page} handle={name.slice(1)} list={page} />;
   }
+  if (name.startsWith("@") && /^\d{4}$/.test(page)) return <YearPage key={name + page} handle={name.slice(1)} year={page} />;
   return <NotFoundPage />;
+}
+
+/** /me/2026 goes to your own year, whoever you are. */
+function MyPage() {
+  const user = useUser();
+  const { page = "" } = useParams();
+  return <Navigate to={user ? `/@${user.handle}/${page}` : `/login?next=${encodeURIComponent(`/me/${page}`)}`} replace />;
 }
 
 /** Old links to /profile still work. */
@@ -66,6 +76,9 @@ function App() {
             <Route path="/clubs" element={<ClubsPage />} />
             <Route path="/club/:id" element={<ClubPage />} />
             <Route path="/join/:code" element={<JoinPage />} />
+            <Route path="/duet/:left" element={<DuetInvitePage />} />
+            <Route path="/duet/:left/:right" element={<DuetPage />} />
+            <Route path="/me/:page" element={<MyPage />} />
             <Route path="/start" element={<StartPage />} />
             <Route path="/saved" element={<SavedPage />} />
             <Route path="/login" element={<AuthPage key="login" mode="login" />} />

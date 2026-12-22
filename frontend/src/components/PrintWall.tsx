@@ -9,16 +9,18 @@ interface Props {
   caption: "person" | "album" | "both";
   /** Hang five-star prints at double size. */
   feature?: boolean;
+  /** Open the print, or go straight to making your own of its album. */
+  linkTo?: "print" | "album";
 }
 
-function PrintWall({ prints, caption, feature = false }: Props) {
+function PrintWall({ prints, caption, feature = false, linkTo = "print" }: Props) {
   return (
     <ul className="wall">
       {prints.map((print) => {
         const big = feature && print.art.rating === 5;
         return (
           <li key={print.id} className={big ? "is-big" : undefined}>
-            <Link to={`/p/${print.id}`}>
+            <Link to={linkTo === "album" ? `/album/${print.albumId}/new` : `/p/${print.id}`}>
               <PrintCanvas art={print.art} label={printLabel(print, print.user.username)} />
               <span className="wall-caption">
                 {caption !== "person" && <b>{print.albumName}</b>}

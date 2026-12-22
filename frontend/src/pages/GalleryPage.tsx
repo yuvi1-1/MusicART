@@ -12,6 +12,7 @@ import type { Connection, Print, User } from "../types";
 interface Gallery {
   owner: { username: string; handle: string; bio: string; joined: string };
   follow: Connection;
+  years: { year: number; count: number }[];
   prints: Print[];
 }
 
@@ -98,6 +99,8 @@ function GalleryPage({ handle }: { handle: string }) {
   const { owner, prints } = data;
   const isOwner = user?.handle === owner.handle;
   const follow = changed ?? data.follow;
+  // Owners see a year as soon as it starts. Others see it once there is something to see.
+  const years = data.years.filter(({ count }) => count >= (isOwner ? 1 : 3)).slice(0, 5);
 
   async function copyLink() {
     const url = `${location.origin}/@${owner.handle}`;
@@ -120,6 +123,11 @@ function GalleryPage({ handle }: { handle: string }) {
           <Link to={`/@${owner.handle}/following`}>Follows {plural(follow.following, "person", "people")}</Link>
           {follow.followsYou && !isOwner && <span className="hint">Follows you</span>}
         </p>
+        {years.length > 0 && (
+          <p className="years">
+            {years.map(({ year }) => <Link key={year} to={`/@${owner.handle}/${year}`}>{year} in one print</Link>)}
+          </p>
+        )}
         {!isOwner && (
           <div className="actions">
             <FollowButton
@@ -129,11 +137,13 @@ function GalleryPage({ handle }: { handle: string }) {
               followsYou={follow.followsYou}
               onChange={setChanged}
             />
+            {prints.length > 0 && <Link className="button" to={user ? `/duet/${owner.handle}/${user.handle}` : `/duet/${owner.handle}`}>Duet</Link>}
           </div>
         )}
         {isOwner && (
           <div className="actions">
             <button type="button" className="button" onClick={copyLink}>Copy gallery link</button>
+            <Link className="button" to={`/duet/${owner.handle}`}>Make a duet</Link>
             <Link to="/saved">Saved albums</Link>
             <button type="button" className="link" onClick={() => { setSession(null); navigate("/"); }}>Log out</button>
             <span className="hint" role="status">{copied}</span>

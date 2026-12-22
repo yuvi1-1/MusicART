@@ -17,12 +17,17 @@ async function previewImage(key, arts) {
   const { layoutPrint, paintPrint } = await import("../../shared/print-engine.mjs");
   const canvas = createCanvas(WIDTH, HEIGHT);
   const ctx = canvas.getContext("2d");
-  ctx.fillStyle = arts.length === 1 ? arts[0].palette[0] : WALL;
-  ctx.fillRect(0, 0, WIDTH, HEIGHT);
+  const papers = arts.length === 1 ? arts[0].papers || [arts[0].palette[0]] : [WALL];
+  papers.forEach((paper, i) => {
+    ctx.fillStyle = paper;
+    ctx.fillRect((WIDTH / papers.length) * i, 0, WIDTH, HEIGHT);
+  });
 
   if (arts.length === 1) {
-    const width = (HEIGHT * 4) / 5;
-    paintPrint(ctx, layoutPrint(arts[0]), { x: (WIDTH - width) / 2, y: 0, width });
+    // Drawings of many albums leave more room above and below, so zoom in.
+    const height = arts[0].papers ? HEIGHT * 1.2 : HEIGHT;
+    const width = (height * 4) / 5;
+    paintPrint(ctx, layoutPrint(arts[0]), { x: (WIDTH - width) / 2, y: (HEIGHT - height) / 2, width });
   } else {
     const perRow = arts.length > 5 ? 5 : arts.length;
     const rows = arts.length >= 10 ? 2 : 1;

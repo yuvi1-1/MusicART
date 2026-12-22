@@ -128,6 +128,23 @@ function buildPalette({ paper, main, accent }) {
   return [sheet, shade, mainInk, accentInk, ink].map(toHex);
 }
 
+const fromHex = (hex) => toOklab(...[1, 3, 5].map((i) => parseInt(hex.slice(i, i + 2), 16)));
+
+/** The same colour, bright enough to read on dark paper. */
+function onDark(hex) {
+  const [L, a, b] = fromHex(hex);
+  return toHex([Math.min(Math.max(L, 0.64), 0.93), a, b]);
+}
+
+/** Dark paper with a hint of a colour in it. */
+function darkPaper(hex) {
+  const [, a, b] = fromHex(hex);
+  const chroma = Math.hypot(a, b) || 1;
+  // Dark yellow looks like mud, so warm paper gets less colour than cool paper.
+  const keep = Math.min(chroma, b > 0 ? 0.018 : 0.045) / chroma;
+  return toHex([0.2, a * keep, b * keep]);
+}
+
 /** k-means in Oklab, biggest group first, near-identical groups merged. */
 function groupColours(pixels) {
   const count = Math.min(7, pixels.length);
@@ -205,4 +222,4 @@ function toHex([L, a, b]) {
     .join("")}`;
 }
 
-module.exports = { paletteFromCover, paletteFromPixels, standInPalette, PALETTE_VERSION };
+module.exports = { paletteFromCover, paletteFromPixels, standInPalette, onDark, darkPaper, PALETTE_VERSION };

@@ -1,11 +1,32 @@
 import { layoutPrint, paintPrint } from "../../../shared/print-engine.mjs";
-import type { Print } from "../types";
+import type { Art, Print, RingArt } from "../types";
 
 const FONT = '"Anek Latin Variable", "Anek Devanagari Variable", sans-serif';
 
+/** What goes on a picture made for sharing. */
+export interface Poster {
+  art: Art | RingArt;
+  title: string;
+  subtitle: string;
+  rating?: number;
+  /** A few short lines under the subtitle. */
+  lines?: string[];
+  /** Where people can see it, like "/@asha". */
+  path: string;
+}
+
+export const printPoster = (print: Print): Poster => ({
+  art: print.art,
+  title: print.albumName,
+  subtitle: print.artistName,
+  rating: print.art.rating,
+  path: `/@${print.user.handle}`,
+});
+
 /** A 1080 x 1920 picture, the size of an Instagram or WhatsApp story. */
-export async function storyImage(print: Print): Promise<Blob> {
-  await Promise.all([document.fonts.load(`800 72px ${FONT}`, print.albumName), document.fonts.load(`500 40px ${FONT}`, print.artistName)]);
+export async function storyImage({ art, title, subtitle, rating, lines = [], path }: Poster): Promise<Blob> {
+  const words = [title, subtitle, ...lines].join(" ");
+  await Promise.all([document.fonts.load(`800 72px ${FONT}`, words), document.fonts.load(`500 40px ${FONT}`, words)]);
 
   const canvas = document.createElement("canvas");
   canvas.width = 1080;
@@ -13,24 +34,27 @@ export async function storyImage(print: Print): Promise<Blob> {
   const ctx = canvas.getContext("2d")!;
   ctx.fillStyle = "#d3d6d8";
   ctx.fillRect(0, 0, 1080, 1920);
-  paintPrint(ctx, layoutPrint(print.art), { x: 90, y: 200, width: 900 });
+  const top = lines.length ? 130 : 200;
+  paintPrint(ctx, layoutPrint(art, "papers" in art ? 1.5 : 1), { x: 90, y: top, width: 900 });
 
   ctx.fillStyle = "#000";
   ctx.textBaseline = "alphabetic";
-  let y = 1430;
+  let y = top + 1230;
   let size = 76;
   ctx.font = `800 ${size}px ${FONT}`;
-  while (size > 48 && ctx.measureText(print.albumName).width > 900) ctx.font = `800 ${--size}px ${FONT}`;
-  for (const line of wrap(ctx, print.albumName, 900, 2)) {
+  while (size > 48 && ctx.measureText(title).width > 900) ctx.font = `800 ${--size}px ${FONT}`;
+  for (const line of wrap(ctx, title, 900, 2)) {
     ctx.fillText(line, 90, y);
     y += size * 1.05;
   }
   ctx.font = `500 42px ${FONT}`;
-  ctx.fillText(wrap(ctx, print.artistName, 900, 1)[0], 90, y + 4);
+  ctx.fillText(wrap(ctx, subtitle, 900, 1)[0], 90, y + 4);
+  if (rating !== undefined) drawStars(ctx, rating, 90, y + 44, 46);
 
-  drawStars(ctx, print.art.rating, 90, y + 44, 46);
+  ctx.font = `500 36px ${FONT}`;
+  lines.forEach((line, i) => ctx.fillText(wrap(ctx, line, 900, 1)[0], 90, y + 78 + i * 50));
   ctx.font = `500 34px ${FONT}`;
-  ctx.fillText(`${location.host}/@${print.user.handle}`, 90, 1760);
+  ctx.fillText(`${location.host}${path}`, 90, 1800);
 
   return new Promise((resolve, reject) =>
     canvas.toBlob((blob) => (blob ? resolve(blob) : reject(new Error("Could not make the image. Try again."))), "image/png")
@@ -74,9 +98,9 @@ function drawStars(ctx: CanvasRenderingContext2D, rating: number, x: number, y: 
 }
 
 /** Opens the phone's share sheet, or saves the picture where there is none. */
-export async function sharePrint(print: Print): Promise<"shared" | "saved" | "cancelled"> {
-  const blob = await storyImage(print);
-  const name = `${print.albumName.replace(/[^\p{L}\p{M}\p{N}]+/gu, "-").replace(/^-|-$/g, "") || "print"}.png`;
+export async function sharePoster(poster: Poster): Promise<"shared" | "saved" | "cancelled"> {
+  const blob = await storyImage(poster);
+  const name = `${poster.title.replace(/[^\p{L}\p{M}\p{N}]+/gu, "-").replace(/^-|-$/g, "") || "print"}.png`;
   const file = new File([blob], name, { type: "image/png" });
 
   if (matchMedia("(pointer: coarse)").matches && navigator.canShare?.({ files: [file] })) {

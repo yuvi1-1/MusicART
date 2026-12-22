@@ -11,6 +11,8 @@
 //   rating          0.5 to 5; how much of the drawing is finished
 //   favouriteTrack  index into bands, drawn in the accent colour (or null)
 //   seed            small variations, so no two logs match
+//
+// It also draws many albums on one sheet, for a year or a duet. See layoutRings.
 
 export const ENGINE_VERSION = 1;
 
@@ -82,6 +84,7 @@ export function formOf(energy, light) {
  * detail 1 is full quality. Small thumbnails look cleaner with less.
  */
 export function layoutPrint(art, detail = 1) {
+  if (art.sides) return layoutRings(art, detail);
   const { palette, energy, light, rating, seed } = art;
   const bands = art.bands.length ? art.bands : [1];
   const favourite = art.favouriteTrack ?? -1;
@@ -209,6 +212,111 @@ export function layoutPrint(art, detail = 1) {
   return { paper, lines, label };
 }
 
+const RING_CENTRE = 10;
+const RING_REACH = 150;
+// Half the gap between the two sides of a duet, like the fold of a sleeve.
+const FOLD = 5;
+
+/**
+ * Several albums on one sheet, like the rings of a tree. The first album is at
+ * the centre. Each ring is as wide as its album is long, shakes with how wild
+ * the listen felt, and only closes if the album got five stars.
+ *
+ * A year has one side, going all the way round. A duet has two, left and
+ * right, which start together at the top and meet at the bottom.
+ *
+ * art: { papers, sides: [[ring or null, ...], ...], seconds: [...], seed }
+ * ring: { energy, rating, colour, accent }
+ */
+function layoutRings({ papers, sides, seconds, seed }, detail) {
+  const random = seededRandom(seed);
+  const waves = [2, 3, 4, 6, 9].map((k) => ({ k, at: random() * TAU, turn: (random() - 0.5) * 7, size: 1 / k ** 0.55 }));
+  const noise = seededNoise(seed + 5);
+  const isDuet = sides.length === 2;
+
+  const total = seconds.reduce((sum, s) => sum + s, 0) || 1;
+  const gap = seconds.length > 1 ? Math.min(0.014, 0.3 / seconds.length) : 0;
+  const usable = 1 - gap * (seconds.length - 1);
+  const spans = [];
+  let start = 0;
+  for (const s of seconds) {
+    const width = (s / total) * usable;
+    spans.push({ start, width });
+    start += width + gap;
+  }
+
+  // How much the drawing shakes at each distance from the centre. It eases
+  // from one album to the next, so neighbouring rings never cross.
+  const shakeOf = (rings) => {
+    const stops = rings.flatMap((ring, i) => (ring ? [[spans[i].start + spans[i].width / 2, 0.6 + 15 * ring.energy ** 1.8]] : []));
+    return (v) => {
+      const next = stops.findIndex(([at]) => at >= v);
+      if (next === -1) return stops[stops.length - 1][1];
+      if (next === 0) return stops[0][1];
+      const [from, low] = stops[next - 1];
+      const [to, high] = stops[next];
+      return low + (high - low) * smoothstep(from, to, v);
+    };
+  };
+  const radius = (angle, v, shake) => {
+    const bend = waves.reduce((sum, w) => sum + w.size * Math.sin(w.k * angle + w.at + w.turn * v), 0);
+    return RING_CENTRE + v * RING_REACH + shake * (0.25 + 0.75 * v) * bend;
+  };
+
+  const steps = Math.round(300 * Math.sqrt(detail));
+  const lines = [];
+  let reach = 1;
+  sides.forEach((rings, side) => {
+    if (!rings.some(Boolean)) return;
+    const shakeAt = shakeOf(rings);
+    // A year runs clockwise from the top. A duet's left half runs the other way.
+    const direction = isDuet && side === 0 ? -1 : 1;
+    const sweep = isDuet ? TAU / 2 : TAU;
+    const shift = isDuet ? direction * FOLD : 0;
+
+    rings.forEach((ring, track) => {
+      if (!ring) return;
+      const { start: from, width } = spans[track];
+      const count = Math.max(rings.length > 40 ? 1 : 2, Math.round(width * 116 * detail));
+      for (let j = 0; j < count; j++) {
+        const v = from + (width * (j + 0.5)) / count;
+        const shake = shakeAt(v);
+        const fray = ring.rating >= 5 ? 0 : 0.012 * noise(j * 0.8, track * 2.3 + side);
+        const last = Math.max(2, Math.round(steps * clamp(ring.rating / 5 + fray, 0.06, 1)));
+        const points = new Float32Array((last + 1) * 2);
+        for (let s = 0; s <= last; s++) {
+          const angle = direction * (s / steps) * sweep - TAU / 4;
+          const r = radius(angle, v, shake);
+          reach = Math.max(reach, r + FOLD);
+          points[s * 2] = shift + r * Math.cos(angle);
+          points[s * 2 + 1] = r * Math.sin(angle);
+        }
+        lines.push({
+          points,
+          track,
+          // The outer edge of each ring takes the album's accent colour.
+          color: count > 3 && j >= count * 0.8 ? ring.accent : ring.colour,
+          alpha: 0.72 + 0.28 * Math.abs(noise(j * 0.6, track + 20)),
+          width: (0.95 + 0.45 * Math.abs(noise(j * 0.9 + 4, track))) / Math.sqrt(detail),
+        });
+      }
+    });
+  });
+
+  // Fill the sheet, whatever shape the shaking made.
+  const fit = 180 / reach;
+  for (const { points } of lines) {
+    for (let i = 0; i < points.length; i += 2) {
+      points[i] = 200 + points[i] * fit;
+      points[i + 1] = 250 + points[i + 1] * fit;
+    }
+  }
+  if (isDuet) lines.sort((a, b) => a.track - b.track);
+
+  const label = isDuet ? null : { x: 200, y: 250, r: 4, color: sides[0][seconds.length - 1].accent };
+  return { paper: papers[0], rightPaper: papers[1], lines, label };
+}
+
 /**
  * Paint a layout onto a 2D canvas context.
  * progress 0 to 1 draws the print on, track by track, like a needle crossing a record.
@@ -223,6 +331,10 @@ export function paintPrint(ctx, layout, { x = 0, y = 0, width = SHEET_WIDTH, pro
   ctx.clip();
   ctx.fillStyle = layout.paper;
   ctx.fillRect(0, 0, SHEET_WIDTH, SHEET_HEIGHT);
+  if (layout.rightPaper) {
+    ctx.fillStyle = layout.rightPaper;
+    ctx.fillRect(SHEET_WIDTH / 2, 0, SHEET_WIDTH / 2, SHEET_HEIGHT);
+  }
   ctx.lineCap = "round";
   ctx.lineJoin = "round";
 

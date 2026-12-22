@@ -53,6 +53,22 @@ export function titleWidth(title: string) {
   return title.length <= 14 ? "title-wide" : title.length <= 30 ? "" : "title-tight";
 }
 
+/** An album's name as people say it, without "(Original Motion Picture Soundtrack)". */
+export const shortName = (name: string) =>
+  name.replace(/\s*[([][^)\]]*(soundtrack|deluxe|edition|remaster|expanded)[^)\]]*[)\]]/gi, "").replace(/ - (Single|EP)$/i, "") || name;
+
+/** "31 hours", for how much music a year held. */
+export function musicTime(seconds: number) {
+  const hours = seconds / 3600;
+  return hours < 2 ? plural(Math.round(seconds / 60), "minute") : plural(Math.round(hours), "hour");
+}
+
+/** The year people are looking back on: this one in December, the last one in January. */
+export function yearInReview(now = new Date()) {
+  if (now.getMonth() === 11) return now.getFullYear();
+  return now.getMonth() === 0 ? now.getFullYear() - 1 : null;
+}
+
 /** "4 days left", for the end of a club's week. */
 export function timeLeft(iso: string) {
   const hours = (new Date(iso).getTime() - Date.now()) / 3600000;

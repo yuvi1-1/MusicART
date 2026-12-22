@@ -6,9 +6,9 @@ import PrintCanvas from "../components/PrintCanvas";
 import PrintWall from "../components/PrintWall";
 import SearchForm from "../components/SearchForm";
 import { useApi } from "../lib/api";
-import { FORM_SAMPLES, HERO } from "../lib/samples";
+import { DUET, FORM_SAMPLES, HERO, YEAR } from "../lib/samples";
 import { useUser } from "../lib/session";
-import { FORMS, formFor, useTitle } from "../lib/words";
+import { FORMS, formFor, useTitle, yearInReview } from "../lib/words";
 import type { ClubSummary, FoundPerson, Print } from "../types";
 
 function Welcome() {
@@ -60,6 +60,28 @@ function HowToRead() {
         <div><dt>The bright band is your favourite</dt><dd>One song stands out in the cover’s strongest colour.</dd></div>
         <div><dt>The gap is your rating</dt><dd>Five stars finishes the drawing. Anything less leaves some of it undrawn.</dd></div>
       </dl>
+    </section>
+  );
+}
+
+/** What prints add up to, for people who are new here. */
+function BiggerPrints() {
+  return (
+    <section className="bigger">
+      <figure>
+        <PrintCanvas art={YEAR} label="Sample year. Seventeen albums, one ring each." />
+        <figcaption>
+          <h2>Your year, in one print</h2>
+          <p>Every album you hear becomes a ring, from January at the centre to December at the edge.</p>
+        </figcaption>
+      </figure>
+      <figure>
+        <PrintCanvas art={DUET} label="Sample duet. Two people, one half each." />
+        <figcaption>
+          <h2>A duet with a friend</h2>
+          <p>Two people, one print. See what you agree on, what you would fight about, and what to play each other next.</p>
+        </figcaption>
+      </figure>
     </section>
   );
 }
@@ -125,6 +147,7 @@ function FreshPrints({ isSignedIn }: { isSignedIn: boolean }) {
 
 function HomePage() {
   const user = useUser();
+  const year = yearInReview();
   useTitle();
 
   return (
@@ -133,6 +156,7 @@ function HomePage() {
         <section className="again">
           <h1>What did you hear today?</h1>
           <SearchForm large />
+          {year && <p>Your {year} is one print too. <Link to={`/@${user.handle}/${year}`}>See your year</Link></p>}
           <ClubNews />
         </section>
       ) : (
@@ -141,6 +165,7 @@ function HomePage() {
       {user && <Suggestions key={user.handle} />}
       <FreshPrints key={user?.handle} isSignedIn={Boolean(user)} />
       {!user && <HowToRead />}
+      {!user && <BiggerPrints />}
     </>
   );
 }

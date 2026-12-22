@@ -7,7 +7,7 @@ import PrintCanvas from "../components/PrintCanvas";
 import PrintWall from "../components/PrintWall";
 import { Stars } from "../components/Stars";
 import { api, errorText, useApi } from "../lib/api";
-import { sharePrint } from "../lib/share";
+import { printPoster, sharePoster } from "../lib/share";
 import { formFor, listenText, longDate, printLabel, titleWidth, useTitle } from "../lib/words";
 import type { Connection, Print } from "../types";
 
@@ -19,7 +19,7 @@ function Actions({ print, follow }: { print: Print; follow: Connection }) {
   async function share() {
     setMessage("Making your picture");
     try {
-      const result = await sharePrint(print);
+      const result = await sharePoster(printPoster(print));
       setMessage(result === "saved" ? "Picture saved to your downloads" : "");
     } catch (error) {
       setMessage(errorText(error));
