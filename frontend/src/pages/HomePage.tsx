@@ -34,7 +34,7 @@ function Front({ children }: { children: ReactNode }) {
   const [mood, setMood] = useState({ energy: 0.72, light: 0.8 });
   const plain = useMemo(() => artFor(album), [album]);
   const art = useMemo(() => ({ ...plain, ...mood }), [plain, mood]);
-  useRoom(loading ? undefined : art.palette);
+  useRoom(loading ? undefined : art.palette, true);
 
   return (
     <section className="front">

@@ -18,6 +18,15 @@ export function LoadFailed({ message, onRetry }: { message: string; onRetry: () 
   );
 }
 
+/** Something extra on a page did not load. The rest of the page still works. */
+export function PartFailed({ message, onRetry }: { message: string; onRetry: () => void }) {
+  return (
+    <p role="alert">
+      {message} <button type="button" className="link" onClick={onRetry}>Try again</button>
+    </p>
+  );
+}
+
 export function Loading({ what }: { what: string }) {
   return <p className="loading" role="status">Loading {what}</p>;
 }

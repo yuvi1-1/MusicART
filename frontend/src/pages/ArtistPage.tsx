@@ -2,7 +2,7 @@ import { useState } from "react";
 import { Link, useParams } from "react-router-dom";
 import BigTitle from "../components/BigTitle";
 import { AppLinks } from "../components/ListenOn";
-import { LoadFailed, Loading, Notice } from "../components/Notice";
+import { LoadFailed, Loading, Notice, PartFailed } from "../components/Notice";
 import PrintWall from "../components/PrintWall";
 import SleeveNotes from "../components/SleeveNotes";
 import { useApi } from "../lib/api";
@@ -89,6 +89,7 @@ function ArtistPage() {
       </header>
 
       {about.loading && <Loading what="story" />}
+      {about.error && <PartFailed message={about.error.message} onRetry={about.reload} />}
       {story && <SleeveNotes title="The story" story={story} />}
 
       <Records key={`${id}-albums`} title="Every album" albums={records} />

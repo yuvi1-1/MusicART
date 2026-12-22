@@ -64,7 +64,11 @@ export function useApi<T>(path: string | null) {
     };
   }, [path, attempt]);
 
-  const reload = useCallback(() => setAttempt((n) => n + 1), []);
+  const reload = useCallback(() => {
+    // After a failure, show that it is loading again. Otherwise keep what is on the page.
+    setLoaded((now) => (now?.error ? undefined : now));
+    setAttempt((n) => n + 1);
+  }, []);
   const ready = loaded?.path === path ? loaded : undefined;
   return { data: ready?.data, error: ready?.error, loading: path !== null && !ready, reload };
 }

@@ -40,8 +40,12 @@ function coloursOf([paper, , , accent, ink]: string[]): Record<string, string> {
 
 let leaving = 0;
 
-/** Paint the whole page in a record's colours until the person leaves it. */
-export function useRoom(palette?: string[]) {
+/**
+ * Paint the whole page in a record's colours until the person leaves it.
+ * Only fade where one record gives way to another: text is hard to read
+ * halfway through.
+ */
+export function useRoom(palette?: string[], fades = false) {
   const key = palette?.length === 5 ? palette.join() : "";
   useLayoutEffect(() => {
     if (!key) return;
@@ -50,13 +54,15 @@ export function useRoom(palette?: string[]) {
     const { style } = document.documentElement;
     const bar = document.querySelector<HTMLMetaElement>('meta[name="theme-color"]');
     for (const [name, value] of Object.entries(colours)) style.setProperty(name, value);
+    style.transition = fades ? "background-color 0.6s" : "";
     bar?.setAttribute("content", colours["--wall"]);
     return () => {
       // Wait a moment: the next page may bring colours of its own.
       leaving = window.setTimeout(() => {
+        style.transition = "";
         for (const name of Object.keys(colours)) style.removeProperty(name);
         bar?.setAttribute("content", "#d3d6d8");
       }, 200);
     };
-  }, [key]);
+  }, [key, fades]);
 }

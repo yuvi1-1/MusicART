@@ -28,6 +28,7 @@ function useApp(options) {
     ctx.itunes.state.fail = 0;
     ctx.itunes.state.calls.length = 0;
     ctx.wiki.state.fail = false;
+    ctx.wiki.state.busy = 0;
     ctx.wiki.state.calls.length = 0;
     require("../../services/itunes").resetLimit();
     require("../../services/albums").clearSearches();

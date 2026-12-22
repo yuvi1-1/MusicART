@@ -97,7 +97,8 @@ function answer(host, q, base) {
 }
 
 function startFakeWiki(port = 0) {
-  const state = { calls: [], fail: false };
+  // `busy` is how many calls to refuse the way a busy Wikipedia does.
+  const state = { calls: [], fail: false, busy: 0 };
   const server = http.createServer((req, res) => {
     const url = new URL(req.url, "http://x");
     const base = `http://${req.headers.host}`;
@@ -105,6 +106,10 @@ function startFakeWiki(port = 0) {
     state.calls.push(req.url);
     if (state.fail) return res.writeHead(503).end();
     res.setHeader("Content-Type", "application/json");
+    if (state.busy > 0) {
+      state.busy -= 1;
+      return res.end(JSON.stringify({ error: { code: "cirrussearch-too-busy-error" } }));
+    }
     res.end(JSON.stringify(answer(url.pathname.slice(1), Object.fromEntries(url.searchParams), base)));
   });
   return new Promise((resolve) => server.listen(port, () => resolve({ server, state, url: `http://localhost:${server.address().port}` })));

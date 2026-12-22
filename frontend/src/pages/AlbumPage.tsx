@@ -2,7 +2,7 @@ import { useMemo, useState } from "react";
 import { Link, useNavigate, useParams } from "react-router-dom";
 import BigTitle from "../components/BigTitle";
 import { AppLinks, FullAlbum } from "../components/ListenOn";
-import { LoadFailed, Loading, Notice } from "../components/Notice";
+import { LoadFailed, Loading, Notice, PartFailed } from "../components/Notice";
 import PlayablePrint from "../components/PlayablePrint";
 import PrintWall from "../components/PrintWall";
 import Sleeve from "../components/Sleeve";
@@ -111,6 +111,7 @@ function AlbumPage() {
       )}
 
       {about.loading && <Loading what="story" />}
+      {about.error && <PartFailed message={about.error.message} onRetry={about.reload} />}
       {story && (story.text.length > 0 || story.facts.length > 0) && (
         <SleeveNotes title={story.kind === "film" ? "The film" : "The story"} story={story} />
       )}

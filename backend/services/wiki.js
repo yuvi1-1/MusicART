@@ -14,14 +14,23 @@ const AGENT = "MusicART/1.0 (https://musicart-omega.vercel.app; https://github.c
 
 const addressOf = (host) => (process.env.WIKI_API_URL ? `${process.env.WIKI_API_URL}/${host}` : `https://${host}/w/api.php`);
 
-async function ask(host, params) {
-  const { data } = await axios.get(addressOf(host), {
-    params: { format: "json", formatversion: 2, ...params },
-    headers: { "User-Agent": AGENT },
-    timeout: 8_000,
-  });
-  if (data.error) throw new Error(`${host}: ${data.error.code}`);
-  return data;
+// Wikipedia's search is sometimes too busy to answer, and is fine a moment later.
+const TRY_AGAIN_AFTER = [400, 1500];
+
+async function ask(host, params, tries = 0) {
+  try {
+    const { data } = await axios.get(addressOf(host), {
+      params: { format: "json", formatversion: 2, ...params },
+      headers: { "User-Agent": AGENT },
+      timeout: 8_000,
+    });
+    if (data.error) throw new Error(`${host}: ${data.error.code}`);
+    return data;
+  } catch (error) {
+    if (tries === TRY_AGAIN_AFTER.length) throw error;
+    await new Promise((done) => setTimeout(done, TRY_AGAIN_AFTER[tries]));
+    return ask(host, params, tries + 1);
+  }
 }
 
 /** The Wikidata item that lists this Apple Music id. */

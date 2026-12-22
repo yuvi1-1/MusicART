@@ -1,4 +1,5 @@
 const wiki = require("./wiki");
+const { HttpError } = require("../middleware/errors");
 
 // Reads what is known about an album or artist, once, and keeps it.
 
@@ -152,9 +153,9 @@ async function storyFor(document, read) {
   try {
     return await reading.get(key);
   } catch (error) {
-    // Wikipedia being slow should never break a page. Try again next time.
     console.error("Could not read a story:", error.message);
-    return document.story || null;
+    if (document.story) return document.story;
+    throw new HttpError(503, "Wikipedia is busy, so the story is missing.");
   }
 }
 

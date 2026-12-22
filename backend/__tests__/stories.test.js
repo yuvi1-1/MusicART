@@ -32,12 +32,19 @@ it("tells the story of the film when a soundtrack has none of its own", async ()
 
 it("reads each story once, and tries again after Wikipedia was down", async () => {
   t.wiki.state.fail = true;
-  expect(await story("albums/1001")).toBeNull();
+  const down = await t.api.get("/api/music/albums/1001/story");
+  expect(down.status).toBe(503);
+  expect(down.body.message).toBe("Wikipedia is busy, so the story is missing.");
   t.wiki.state.fail = false;
   expect((await story("albums/1001")).text).toHaveLength(4);
   const calls = t.wiki.state.calls.length;
   await story("albums/1001");
   expect(t.wiki.state.calls).toHaveLength(calls);
+});
+
+it("asks again when Wikipedia is busy for a moment", async () => {
+  t.wiki.state.busy = 2;
+  expect((await story("albums/1002")).source.title).toBe("Glass Garden (album)");
 });
 
 it("shows an artist with their albums, once each and newest first", async () => {
