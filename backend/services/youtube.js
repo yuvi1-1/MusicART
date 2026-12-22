@@ -13,10 +13,11 @@ const DAY = 24 * 60 * 60 * 1000;
 const CHECK_AGAIN = 20 * DAY;
 const PLAYLISTS_TO_TRY = 4;
 // With fewer of its songs than this, it is not really the album.
-const ENOUGH_SONGS = 0.7;
+const ENOUGH_SONGS = 0.6;
 
-// Raise this when the matching changes, and saved answers are looked up again.
-const MATCH_VERSION = 2;
+// Raise this when the matching changes, and albums we could not find are looked
+// up again. Songs that were found stay.
+const MATCH_VERSION = 3;
 
 const OTHER_VERSIONS = /\b(cover|karaoke|reaction|remix|slowed|sped up|nightcore|8d|tutorial|lesson|live)\b/i;
 
@@ -126,7 +127,10 @@ async function findVideos(album, knownPlaylist) {
   if (knownPlaylist) await add(knownPlaylist);
   if (songs.length < enough) {
     const words = `${spokenName(album.name)} ${album.artistName} full album`;
-    const results = await call("search", { part: "id", type: "playlist", q: words, maxResults: 10 });
+    const results = await call("search", { part: "snippet", type: "playlist", q: words, maxResults: 25 });
+    // YouTube mixes in other albums by the same artist, so start with playlists that name this one.
+    const namesAlbum = ({ snippet }) => sounds(snippet.title).includes(sounds(spokenName(album.name)));
+    results.sort((a, b) => namesAlbum(b) - namesAlbum(a));
     for (const { id } of results.slice(0, PLAYLISTS_TO_TRY)) {
       await add(id.playlistId);
       if (songs.length === album.tracks.length) break;
@@ -139,7 +143,7 @@ const looking = new Map();
 
 async function look(album, saved, knownPlaylist) {
   let videos = [];
-  if (saved?.version === MATCH_VERSION && saved.videos.length) {
+  if (saved?.videos.length) {
     const still = await playable(saved.videos);
     videos = saved.videos.filter((id) => still.has(id));
   }
@@ -156,7 +160,8 @@ async function albumOnYoutube(album, knownPlaylist) {
   if (!isOn()) throw new HttpError(404, "YouTube is not set up here");
   if (!album.tracks.length) return [];
   const saved = await YoutubeAlbum.findOne({ albumId: album.albumId });
-  if (saved?.version === MATCH_VERSION && Date.now() - saved.checkedAt < CHECK_AGAIN) return saved.videos;
+  const isUseful = saved && (saved.videos.length > 0 || saved.version === MATCH_VERSION);
+  if (isUseful && Date.now() - saved.checkedAt < CHECK_AGAIN) return saved.videos;
 
   if (!looking.has(album.albumId)) looking.set(album.albumId, look(album, saved, knownPlaylist).finally(() => looking.delete(album.albumId)));
   return (await looking.get(album.albumId)).videos;

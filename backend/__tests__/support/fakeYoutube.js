@@ -22,11 +22,12 @@ function reset() {
     PLalbum: ["extra", ...album.map((v) => v.id).reverse()],
     PLsome: ["song0", "song1"],
   };
-  state.results = ["PLcovers", "PLsome", "PLgone", "PLalbum"];
+  // The right one comes last, as YouTube often has it.
+  state.results = [["PLother1", "Rain songs"], ["PLother2", "Best of The Late Locals"], ["PLcovers", "Monsoon Radio covers"], ["PLsome", "Monsoon Radio"], ["PLgone", "Monsoon Radio (Deleted)"], ["PLalbum", "The Late Locals - Monsoon Radio (Full Album)"]];
 }
 
 function answer(method, q) {
-  if (method === "search") return state.results.map((playlistId) => ({ id: { playlistId } }));
+  if (method === "search") return state.results.map(([playlistId, title]) => ({ id: { playlistId }, snippet: { title } }));
   if (method === "playlistItems") return state.playlists[q.playlistId]?.map((videoId) => ({ contentDetails: { videoId } })) ?? null;
   return q.id.split(",").flatMap((id) => {
     const v = state.videos.get(id);
