@@ -1,0 +1,98 @@
+import { layoutPrint, paintPrint } from "../../../shared/print-engine.mjs";
+import type { Print } from "../types";
+
+const FONT = '"Anek Latin Variable", "Anek Devanagari Variable", sans-serif';
+
+/** A 1080 x 1920 picture, the size of an Instagram or WhatsApp story. */
+export async function storyImage(print: Print): Promise<Blob> {
+  await Promise.all([document.fonts.load(`800 72px ${FONT}`, print.albumName), document.fonts.load(`500 40px ${FONT}`, print.artistName)]);
+
+  const canvas = document.createElement("canvas");
+  canvas.width = 1080;
+  canvas.height = 1920;
+  const ctx = canvas.getContext("2d")!;
+  ctx.fillStyle = "#d3d6d8";
+  ctx.fillRect(0, 0, 1080, 1920);
+  paintPrint(ctx, layoutPrint(print.art), { x: 90, y: 200, width: 900 });
+
+  ctx.fillStyle = "#000";
+  ctx.textBaseline = "alphabetic";
+  let y = 1430;
+  let size = 76;
+  ctx.font = `800 ${size}px ${FONT}`;
+  while (size > 48 && ctx.measureText(print.albumName).width > 900) ctx.font = `800 ${--size}px ${FONT}`;
+  for (const line of wrap(ctx, print.albumName, 900, 2)) {
+    ctx.fillText(line, 90, y);
+    y += size * 1.05;
+  }
+  ctx.font = `500 42px ${FONT}`;
+  ctx.fillText(wrap(ctx, print.artistName, 900, 1)[0], 90, y + 4);
+
+  drawStars(ctx, print.art.rating, 90, y + 44, 46);
+  ctx.font = `500 34px ${FONT}`;
+  ctx.fillText(`${location.host}/@${print.user.handle}`, 90, 1760);
+
+  return new Promise((resolve, reject) =>
+    canvas.toBlob((blob) => (blob ? resolve(blob) : reject(new Error("Could not make the image. Try again."))), "image/png")
+  );
+}
+
+function wrap(ctx: CanvasRenderingContext2D, text: string, width: number, maxLines: number) {
+  const lines: string[] = [];
+  let line = "";
+  for (const word of text.split(" ")) {
+    const next = line ? `${line} ${word}` : word;
+    if (line && ctx.measureText(next).width > width) {
+      lines.push(line);
+      line = word;
+    } else line = next;
+  }
+  lines.push(line);
+  const shown = lines.slice(0, maxLines);
+  let last = shown[shown.length - 1];
+  const cut = lines.length > maxLines;
+  while (last.length > 1 && ctx.measureText(cut ? `${last}…` : last).width > width) last = last.slice(0, -1);
+  shown[shown.length - 1] = cut || last !== lines[shown.length - 1] ? `${last.trimEnd()}…` : last;
+  return shown;
+}
+
+function drawStars(ctx: CanvasRenderingContext2D, rating: number, x: number, y: number, size: number) {
+  const star = new Path2D("M12 1.8l3.1 6.5 7.1.9-5.200 4.900 1.300 7L12 17.700l-6.300 3.400 1.300-7L1.800 9.200l7.100-.9z");
+  for (let i = 0; i < 5; i++) {
+    ctx.save();
+    ctx.translate(x + i * size * 1.12, y);
+    ctx.scale(size / 24, size / 24);
+    ctx.fillStyle = "rgba(0,0,0,0.2)";
+    ctx.fill(star);
+    ctx.beginPath();
+    ctx.rect(0, 0, 24 * Math.max(0, Math.min(1, rating - i)), 24);
+    ctx.clip();
+    ctx.fillStyle = "#000";
+    ctx.fill(star);
+    ctx.restore();
+  }
+}
+
+/** Opens the phone's share sheet, or saves the picture where there is none. */
+export async function sharePrint(print: Print): Promise<"shared" | "saved" | "cancelled"> {
+  const blob = await storyImage(print);
+  const name = `${print.albumName.replace(/[^\p{L}\p{M}\p{N}]+/gu, "-").replace(/^-|-$/g, "") || "print"}.png`;
+  const file = new File([blob], name, { type: "image/png" });
+
+  if (matchMedia("(pointer: coarse)").matches && navigator.canShare?.({ files: [file] })) {
+    try {
+      await navigator.share({ files: [file] });
+      return "shared";
+    } catch (error) {
+      if (error instanceof DOMException && error.name === "AbortError") return "cancelled";
+    }
+  }
+
+  const url = URL.createObjectURL(blob);
+  const link = document.createElement("a");
+  link.href = url;
+  link.download = name;
+  link.click();
+  setTimeout(() => URL.revokeObjectURL(url), 10000);
+  return "saved";
+}

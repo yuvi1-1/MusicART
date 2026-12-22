@@ -1,0 +1,54 @@
+import { useEffect } from "react";
+import { formOf, type Form } from "../../../shared/print-engine.mjs";
+import type { Art, Print } from "../types";
+
+export const FORMS: Record<Form, { one: string; many: string; mood: string }> = {
+  tide: { one: "Tide", many: "Tides", mood: "calm and heavy" },
+  ring: { one: "Ring", many: "Rings", mood: "calm and light" },
+  storm: { one: "Storm", many: "Storms", mood: "wild and heavy" },
+  bloom: { one: "Bloom", many: "Blooms", mood: "wild and light" },
+};
+
+export const formFor = (art: Art) => FORMS[formOf(art.energy, art.light)];
+
+// Listening dates are plain days, so read them without shifting time zones.
+export const longDate = (iso: string) =>
+  new Date(iso).toLocaleDateString(undefined, { day: "numeric", month: "long", year: "numeric", timeZone: "UTC" });
+export const shortDate = (iso: string) =>
+  new Date(iso).toLocaleDateString(undefined, { day: "numeric", month: "short", timeZone: "UTC" });
+export const monthOf = (iso: string) =>
+  new Date(iso).toLocaleDateString(undefined, { month: "long", year: "numeric", timeZone: "UTC" });
+
+/** Today where the person is, as 2026-12-22. */
+export function today() {
+  const now = new Date();
+  return new Date(now.getTime() - now.getTimezoneOffset() * 60000).toISOString().slice(0, 10);
+}
+
+export function duration(ms: number) {
+  const seconds = Math.round(ms / 1000);
+  return `${Math.floor(seconds / 60)}:${String(seconds % 60).padStart(2, "0")}`;
+}
+
+export const plural = (n: number, one: string, many = `${one}s`) => `${n.toLocaleString()} ${n === 1 ? one : many}`;
+
+export function listenText(n: number) {
+  if (n < 2) return "";
+  const names = ["Second", "Third", "Fourth", "Fifth", "Sixth", "Seventh", "Eighth", "Ninth", "Tenth"];
+  return `${names[n - 2] ?? `Number ${n}`} listen`;
+}
+
+export function printLabel(print: Pick<Print, "albumName" | "artistName" | "art">, by?: string) {
+  return `Print of ${print.albumName} by ${print.artistName}${by ? `, heard by ${by}` : ""}. ${formFor(print.art).one}, ${print.art.rating} out of 5.`;
+}
+
+export function useTitle(title?: string) {
+  useEffect(() => {
+    document.title = title ? `${title} | MusicART` : "MusicART: every album you hear, drawn";
+  }, [title]);
+}
+
+/** Short titles spread out, long ones tighten up, like the spine of a record. */
+export function titleWidth(title: string) {
+  return title.length <= 14 ? "title-wide" : title.length <= 30 ? "" : "title-tight";
+}

@@ -1,20 +1,65 @@
-import { BrowserRouter, Routes, Route } from "react-router-dom";
-import Home from "./pages/Home";
-import AlbumDetails from "./pages/AlbumDetails";
-import Login from "./pages/Login";
-import Register from "./pages/Register";
-import Profile from "./pages/Profile";
+import { useEffect } from "react";
+import { BrowserRouter, Navigate, Route, Routes, useLocation, useParams } from "react-router-dom";
+import CrashScreen from "./components/CrashScreen";
+import SiteHeader from "./components/SiteHeader";
+import { useUser } from "./lib/session";
+import AlbumPage from "./pages/AlbumPage";
+import AuthPage from "./pages/AuthPage";
+import ComposePage from "./pages/ComposePage";
+import GalleryPage from "./pages/GalleryPage";
+import HomePage from "./pages/HomePage";
+import NotFoundPage from "./pages/NotFoundPage";
+import PrintPage from "./pages/PrintPage";
+import SavedPage from "./pages/SavedPage";
+import SearchPage from "./pages/SearchPage";
+import StartPage from "./pages/StartPage";
+
+function ScrollToTop() {
+  const { pathname } = useLocation();
+  useEffect(() => {
+    // Braces matter: newer browsers return a promise here, and React would
+    // mistake it for a cleanup function.
+    window.scrollTo(0, 0);
+  }, [pathname]);
+  return null;
+}
+
+/** Galleries live at /@name. The router cannot match part of a word, so check here. */
+function NameRoute() {
+  const { name = "" } = useParams();
+  return name.startsWith("@") ? <GalleryPage key={name} handle={name.slice(1)} /> : <NotFoundPage />;
+}
+
+/** Old links to /profile still work. */
+function OldProfile() {
+  const user = useUser();
+  return <Navigate to={user ? `/@${user.handle}` : "/login"} replace />;
+}
 
 function App() {
   return (
     <BrowserRouter>
-      <Routes>
-        <Route path="/" element={<Home />} />
-        <Route path="/album/:id" element={<AlbumDetails />} />
-        <Route path="/login" element={<Login />} />
-        <Route path="/register" element={<Register />} />
-        <Route path="/profile" element={<Profile />} />
-      </Routes>
+      <ScrollToTop />
+      <SiteHeader />
+      <main>
+        <CrashScreen>
+          <Routes>
+            <Route path="/" element={<HomePage />} />
+            <Route path="/search" element={<SearchPage />} />
+            <Route path="/album/:id" element={<AlbumPage />} />
+            <Route path="/album/:id/new" element={<ComposePage />} />
+            <Route path="/p/:id" element={<PrintPage />} />
+            <Route path="/p/:id/edit" element={<ComposePage />} />
+            <Route path="/start" element={<StartPage />} />
+            <Route path="/saved" element={<SavedPage />} />
+            <Route path="/login" element={<AuthPage key="login" mode="login" />} />
+            <Route path="/register" element={<AuthPage key="register" mode="register" />} />
+            <Route path="/profile" element={<OldProfile />} />
+            <Route path="/:name" element={<NameRoute />} />
+            <Route path="*" element={<NotFoundPage />} />
+          </Routes>
+        </CrashScreen>
+      </main>
     </BrowserRouter>
   );
 }
