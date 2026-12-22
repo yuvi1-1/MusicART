@@ -894,6 +894,83 @@ blockquote {
   font-weight: 700;
 }
 
+/* When the choice belongs to the section it is in, not to the sections below. */
+.arrange-inside {
+  margin: 0 0 24px;
+}
+
+/* People */
+
+.follow {
+  display: inline-flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px 14px;
+}
+
+.gallery-head > .follow-counts {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  font-size: 1rem;
+  gap: 4px 22px;
+}
+
+.people {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(min(100%, 400px), 1fr));
+  gap: 0 clamp(24px, 4vw, 56px);
+}
+
+.people li {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
+  padding: 12px 0;
+  border-bottom: 1px solid var(--line);
+}
+
+.people a:not(.button) {
+  display: flex;
+  flex: 1;
+  align-items: center;
+  gap: 16px;
+  min-width: 0;
+  color: inherit;
+  text-decoration: none;
+}
+
+.people a:hover b {
+  text-decoration: underline;
+}
+
+.people .print,
+.no-print {
+  flex: none;
+  width: 52px;
+  height: 65px;
+}
+
+.no-print {
+  border: 1px dashed var(--line);
+}
+
+.people a > span:last-child {
+  display: grid;
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+
+.people b {
+  font-size: 1.2rem;
+  line-height: 1.2;
+}
+
+.people b + span {
+  color: var(--quiet);
+}
+
 /* Clubs */
 
 .lead {

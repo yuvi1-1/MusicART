@@ -71,7 +71,7 @@ function PrintCanvas({ art, label, drawOn = false, quick = false }: Props) {
     };
   }, [art, drawOn, quick]);
 
-  return <canvas ref={canvas} className="print" role="img" aria-label={label} style={{ backgroundColor: art.palette[0] }} />;
+  return <canvas ref={canvas} className="print" role="img" aria-label={label} aria-hidden={!label || undefined} style={{ backgroundColor: art.palette[0] }} />;
 }
 
 export default PrintCanvas;

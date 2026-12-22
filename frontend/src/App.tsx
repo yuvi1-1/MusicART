@@ -12,6 +12,7 @@ import GalleryPage from "./pages/GalleryPage";
 import HomePage from "./pages/HomePage";
 import JoinPage from "./pages/JoinPage";
 import NotFoundPage from "./pages/NotFoundPage";
+import PeoplePage from "./pages/PeoplePage";
 import PrintPage from "./pages/PrintPage";
 import SavedPage from "./pages/SavedPage";
 import SearchPage from "./pages/SearchPage";
@@ -31,6 +32,15 @@ function ScrollToTop() {
 function NameRoute() {
   const { name = "" } = useParams();
   return name.startsWith("@") ? <GalleryPage key={name} handle={name.slice(1)} /> : <NotFoundPage />;
+}
+
+/** Pages inside a gallery, like /@name/followers. */
+function NamePage() {
+  const { name = "", page = "" } = useParams();
+  if (name.startsWith("@") && (page === "followers" || page === "following")) {
+    return <PeoplePage key={name + page} handle={name.slice(1)} list={page} />;
+  }
+  return <NotFoundPage />;
 }
 
 /** Old links to /profile still work. */
@@ -62,6 +72,7 @@ function App() {
             <Route path="/register" element={<AuthPage key="register" mode="register" />} />
             <Route path="/profile" element={<OldProfile />} />
             <Route path="/:name" element={<NameRoute />} />
+            <Route path="/:name/:page" element={<NamePage />} />
             <Route path="*" element={<NotFoundPage />} />
           </Routes>
         </CrashScreen>

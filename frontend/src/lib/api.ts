@@ -25,6 +25,8 @@ export async function api<T>(path: string, options: { method?: string; body?: un
       method: options.method ?? "GET",
       headers,
       body: options.body === undefined ? undefined : JSON.stringify(options.body),
+      // Finish saving even if the person closes the page straight after.
+      keepalive: options.method !== undefined,
     });
   } catch {
     throw new ApiError(0, "Could not connect. Check your internet and try again.");

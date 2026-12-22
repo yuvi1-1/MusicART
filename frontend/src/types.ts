@@ -74,6 +74,24 @@ export interface Person {
   handle: string;
 }
 
+/** How a gallery's owner and the person looking at it are connected. */
+export interface Connection {
+  followers: number;
+  following: number;
+  isFollowing: boolean;
+  followsYou: boolean;
+}
+
+export interface FoundPerson {
+  username: string;
+  handle: string;
+  printCount: number;
+  latest: Art | null;
+  isFollowing: boolean;
+  /** Why they are suggested to you. */
+  reason?: string;
+}
+
 export interface Round {
   id: string;
   number: number;

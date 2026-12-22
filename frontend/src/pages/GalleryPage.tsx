@@ -1,15 +1,17 @@
 import { useMemo, useState, type FormEvent } from "react";
 import { Link, useNavigate } from "react-router-dom";
 import { formOf } from "../../../shared/print-engine.mjs";
+import FollowButton from "../components/FollowButton";
 import { LoadFailed, Loading, Notice } from "../components/Notice";
 import PrintWall from "../components/PrintWall";
 import { api, errorText, useApi } from "../lib/api";
 import { setSession, updateUser, useUser } from "../lib/session";
 import { FORMS, monthOf, plural, useTitle } from "../lib/words";
-import type { Print, User } from "../types";
+import type { Connection, Print, User } from "../types";
 
 interface Gallery {
   owner: { username: string; handle: string; bio: string; joined: string };
+  follow: Connection;
   prints: Print[];
 }
 
@@ -82,6 +84,7 @@ function GalleryPage({ handle }: { handle: string }) {
   const user = useUser();
   const [order, setOrder] = useState<Order>("Month");
   const [copied, setCopied] = useState("");
+  const [changed, setChanged] = useState<Connection>();
   const { data, error, loading, reload } = useApi<Gallery>(`/galleries/${encodeURIComponent(handle)}`);
   const groups = useMemo(() => (data ? arrange(data.prints, order) : []), [data, order]);
   useTitle(data && `${data.owner.username}’s gallery`);
@@ -94,6 +97,7 @@ function GalleryPage({ handle }: { handle: string }) {
 
   const { owner, prints } = data;
   const isOwner = user?.handle === owner.handle;
+  const follow = changed ?? data.follow;
 
   async function copyLink() {
     const url = `${location.origin}/@${owner.handle}`;
@@ -111,6 +115,22 @@ function GalleryPage({ handle }: { handle: string }) {
         <h1 className={owner.username.length <= 12 ? "title-wide" : ""}>{owner.username}</h1>
         {isOwner ? <Bio key={owner.bio} bio={owner.bio} onSaved={reload} /> : owner.bio && <p>{owner.bio}</p>}
         <p className="hint">{plural(prints.length, "print")}, gallery opened {monthOf(owner.joined)}</p>
+        <p className="follow-counts">
+          <Link to={`/@${owner.handle}/followers`}>{plural(follow.followers, "follower")}</Link>
+          <Link to={`/@${owner.handle}/following`}>Follows {plural(follow.following, "person", "people")}</Link>
+          {follow.followsYou && !isOwner && <span className="hint">Follows you</span>}
+        </p>
+        {!isOwner && (
+          <div className="actions">
+            <FollowButton
+              key={user?.handle}
+              person={owner}
+              isFollowing={follow.isFollowing}
+              followsYou={follow.followsYou}
+              onChange={setChanged}
+            />
+          </div>
+        )}
         {isOwner && (
           <div className="actions">
             <button type="button" className="button" onClick={copyLink}>Copy gallery link</button>

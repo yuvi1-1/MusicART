@@ -5,6 +5,7 @@ const {
   deletePrint,
   getPrint,
   getRecentPrints,
+  getFollowedPrints,
   getPrintPreview,
 } = require("../controllers/printController");
 const { protect, maybeUser } = require("../middleware/authMiddleware");
@@ -14,6 +15,7 @@ const router = express.Router();
 
 router.post("/", protect, createPrint);
 router.get("/recent", maybeUser, getRecentPrints);
+router.get("/following", protect, getFollowedPrints);
 router.get("/:id", maybeUser, getPrint);
 router.put("/:id", protect, updatePrint);
 router.delete("/:id", protect, deletePrint);

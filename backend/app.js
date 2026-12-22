@@ -10,6 +10,7 @@ const printRoutes = require("./routes/printRoutes");
 const galleryRoutes = require("./routes/galleryRoutes");
 const favoriteRoutes = require("./routes/favoriteRoutes");
 const clubRoutes = require("./routes/clubRoutes");
+const peopleRoutes = require("./routes/peopleRoutes");
 const pageRoutes = require("./routes/pageRoutes");
 const { notFound, handleErrors } = require("./middleware/errors");
 
@@ -29,6 +30,7 @@ function createApp({ siteFolder = path.join(__dirname, "../frontend/dist") } = {
   app.use("/api/galleries", galleryRoutes);
   app.use("/api/favorites", favoriteRoutes);
   app.use("/api/clubs", clubRoutes);
+  app.use("/api/people", peopleRoutes);
   app.use("/api", notFound);
 
   // In production one server runs everything. In development Vite serves the site.

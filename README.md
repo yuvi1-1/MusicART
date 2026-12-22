@@ -76,6 +76,7 @@ backend/
   services/palette.js     Takes five colours from a cover
   services/previewImage.js  Draws the picture shown for shared links
   services/clubs.js       Decides when a club's prints are revealed
+  services/people.js      Who follows whom
   controllers/ models/ routes/ middleware/
   scripts/migrate-to-prints.js
 frontend/src/
@@ -97,9 +98,14 @@ Apple allows about 20 searches a minute for the whole server. Albums and searche
 | GET | `/api/music/albums/:id/prints` | | Everyone's prints of an album |
 | POST | `/api/prints` | ✓ | Log an album |
 | GET | `/api/prints/recent` | | Newest prints |
+| GET | `/api/prints/following` | ✓ | Newest prints by people you follow |
 | GET | `/api/prints/:id` | | One print |
 | PUT, DELETE | `/api/prints/:id` | ✓ | Change or delete your print |
 | GET | `/api/galleries/:handle` | | Someone's gallery |
+| GET | `/api/people?q=` | | Find people by name |
+| GET | `/api/people/suggested` | ✓ | Who to follow next |
+| GET | `/api/people/:handle/followers`, `/following` | | Lists of people |
+| PUT, DELETE | `/api/people/:handle/follow` | ✓ | Follow or unfollow |
 | GET, POST | `/api/clubs` | ✓ | Your clubs; start one |
 | GET | `/api/clubs/:id` | ✓ | One of your clubs, its open week and past albums |
 | GET, POST | `/api/clubs/join/:code` | POST only | See an invite; accept it |

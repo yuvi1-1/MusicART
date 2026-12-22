@@ -1,7 +1,9 @@
 const Print = require("../models/Print");
 const Club = require("../models/Club");
+const Follow = require("../models/Follow");
 const albums = require("../services/albums");
 const { latestRound, revealIfDone } = require("../services/clubs");
+const { connection } = require("../services/people");
 const { previewImage } = require("../services/previewImage");
 const { HttpError } = require("../middleware/errors");
 
@@ -143,13 +145,26 @@ async function getPrint(req, res) {
   if (print.isSealed && !(req.user && print.user._id.equals(req.user._id))) {
     throw new HttpError(404, "This print is hidden until its club finishes the album");
   }
-  res.json({ print: toPublicPrint(print, req.user) });
+  res.json({ print: toPublicPrint(print, req.user), follow: await connection(print.user, req.user) });
 }
 
 /** The newest prints by everyone, for the home page. */
 async function getRecentPrints(req, res) {
   const prints = await Print.find(Print.open()).sort({ createdAt: -1 }).limit(24).populate("user", "username handle");
   res.json({ prints: prints.filter((p) => p.user).map((p) => toPublicPrint(p, req.user)) });
+}
+
+/** The newest prints by people you follow. */
+async function getFollowedPrints(req, res) {
+  const following = await Follow.distinct("following", { follower: req.user._id });
+  const prints = await Print.find({ user: { $in: following }, ...Print.open() })
+    .sort({ createdAt: -1 })
+    .limit(60)
+    .populate("user", "username handle");
+  res.json({
+    following: following.length,
+    prints: prints.filter((p) => p.user).map((p) => toPublicPrint(p, req.user)),
+  });
 }
 
 async function getPrintPreview(req, res) {
@@ -166,5 +181,6 @@ module.exports = {
   deletePrint,
   getPrint,
   getRecentPrints,
+  getFollowedPrints,
   getPrintPreview,
 };

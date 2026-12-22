@@ -1,6 +1,7 @@
 import { useState } from "react";
 import { Link, useLocation, useNavigate, useParams } from "react-router-dom";
 import ColourBar from "../components/ColourBar";
+import FollowButton from "../components/FollowButton";
 import { LoadFailed, Loading, Notice } from "../components/Notice";
 import PrintCanvas from "../components/PrintCanvas";
 import PrintWall from "../components/PrintWall";
@@ -8,9 +9,9 @@ import { Stars } from "../components/Stars";
 import { api, errorText, useApi } from "../lib/api";
 import { sharePrint } from "../lib/share";
 import { formFor, listenText, longDate, printLabel, titleWidth, useTitle } from "../lib/words";
-import type { Print } from "../types";
+import type { Connection, Print } from "../types";
 
-function Actions({ print }: { print: Print }) {
+function Actions({ print, follow }: { print: Print; follow: Connection }) {
   const navigate = useNavigate();
   const [message, setMessage] = useState("");
   const [confirming, setConfirming] = useState(false);
@@ -51,6 +52,7 @@ function Actions({ print }: { print: Print }) {
         ) : (
           <Link className="button button-main" to={`/album/${print.albumId}/new`}>Make your own print</Link>
         )}
+        {!print.isOwner && <FollowButton person={print.user} isFollowing={follow.isFollowing} followsYou={follow.followsYou} />}
         <button type="button" className="button" onClick={copy}>Copy link</button>
         {print.isOwner && <Link to={`/p/${print.id}/edit`}>Edit</Link>}
         {print.isOwner && !confirming && <button type="button" className="link" onClick={() => setConfirming(true)}>Delete</button>}
@@ -72,13 +74,13 @@ function Actions({ print }: { print: Print }) {
 function PrintPage() {
   const { id } = useParams();
   const fresh = Boolean(useLocation().state?.fresh);
-  const { data, error, loading, reload } = useApi<{ print: Print }>(`/prints/${id}`);
-  const print = data?.print;
+  const { data, error, loading, reload } = useApi<{ print: Print; follow: Connection }>(`/prints/${id}`);
+  const { print, follow } = data ?? {};
   const others = useApi<{ prints: Print[] }>(print ? `/music/albums/${print.albumId}/prints` : null);
   useTitle(print && `${print.albumName}, as heard by ${print.user.username}`);
 
   if (loading) return <Loading what="print" />;
-  if (!print) {
+  if (!print || !follow) {
     if (error?.status === 404) {
       return <Notice title="This print has been taken down"><Link className="button" to="/">See fresh prints</Link></Notice>;
     }
@@ -106,7 +108,7 @@ function PrintPage() {
           {print.note && <blockquote>{print.note}</blockquote>}
           {print.note && print.noteVisibility === "me" && <p className="hint">Only you can read this note.</p>}
           {print.isSealed && <p className="hint">Hidden from everyone else until your club finishes this album.</p>}
-          <Actions print={print} />
+          <Actions key={print.id} print={print} follow={follow} />
         </div>
       </article>
       {rest.length > 0 && (

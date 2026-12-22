@@ -1,6 +1,7 @@
 import { useState } from "react";
 import { Link } from "react-router-dom";
 import MoodPrint from "../components/MoodPrint";
+import PeopleList from "../components/PeopleList";
 import PrintCanvas from "../components/PrintCanvas";
 import PrintWall from "../components/PrintWall";
 import SearchForm from "../components/SearchForm";
@@ -8,7 +9,7 @@ import { useApi } from "../lib/api";
 import { FORM_SAMPLES, HERO } from "../lib/samples";
 import { useUser } from "../lib/session";
 import { FORMS, formFor, useTitle } from "../lib/words";
-import type { ClubSummary, Print } from "../types";
+import type { ClubSummary, FoundPerson, Print } from "../types";
 
 function Welcome() {
   const [art, setArt] = useState(HERO.art);
@@ -85,9 +86,45 @@ function ClubNews() {
   );
 }
 
+function Suggestions() {
+  const { data } = useApi<{ people: FoundPerson[] }>("/people/suggested");
+  if (!data?.people.length) return null;
+  return (
+    <section>
+      <h2>People to follow</h2>
+      <PeopleList people={data.people} />
+    </section>
+  );
+}
+
+/** The newest prints, by people you follow or by everyone. */
+function FreshPrints({ isSignedIn }: { isSignedIn: boolean }) {
+  const [picked, setPicked] = useState<"followed" | "everyone">();
+  const everyone = useApi<{ prints: Print[] }>("/prints/recent");
+  const followed = useApi<{ prints: Print[]; following: number }>(isSignedIn ? "/prints/following" : null);
+  if (everyone.loading || followed.loading) return null;
+
+  const followsPeople = Boolean(followed.data?.following);
+  const showing = followsPeople ? (picked ?? (followed.data!.prints.length ? "followed" : "everyone")) : "everyone";
+  const prints = (showing === "followed" ? followed : everyone).data?.prints ?? [];
+  if (!prints.length && !followsPeople) return null;
+
+  return (
+    <section>
+      <h2>Fresh prints</h2>
+      {followsPeople && (
+        <div className="arrange arrange-inside" role="group" aria-label="Show prints by">
+          <button type="button" aria-pressed={showing === "followed"} onClick={() => setPicked("followed")}>People you follow</button>
+          <button type="button" aria-pressed={showing === "everyone"} onClick={() => setPicked("everyone")}>Everyone</button>
+        </div>
+      )}
+      {prints.length > 0 ? <PrintWall prints={prints} caption="both" /> : <p>Nothing here yet.</p>}
+    </section>
+  );
+}
+
 function HomePage() {
   const user = useUser();
-  const { data } = useApi<{ prints: Print[] }>("/prints/recent");
   useTitle();
 
   return (
@@ -101,12 +138,8 @@ function HomePage() {
       ) : (
         <Welcome />
       )}
-      {data && data.prints.length > 0 && (
-        <section>
-          <h2>Fresh prints</h2>
-          <PrintWall prints={data.prints} caption="both" />
-        </section>
-      )}
+      {user && <Suggestions key={user.handle} />}
+      <FreshPrints key={user?.handle} isSignedIn={Boolean(user)} />
       {!user && <HowToRead />}
     </>
   );
