@@ -47,7 +47,7 @@ function YoutubePlayer({ album, ids }: { album: Album; ids: FullAlbumIds }) {
       </p>
     );
   }
-  if (!data.videos.length) return <p>YouTube does not have this whole album. {elsewhere}</p>;
+  if (!data.videos.length) return <p>Could not find this whole album on YouTube. {elsewhere}</p>;
 
   // YouTube plays the list and skips the video in the address, so the first
   // song has to be in both.
@@ -57,7 +57,7 @@ function YoutubePlayer({ album, ids }: { album: Album; ids: FullAlbumIds }) {
     <>
       <Frame title={`${album.name} on YouTube`} url={`https://www.youtube-nocookie.com/embed/${queue}`} height={380} />
       <p className="hint">
-        Whole songs, no account needed. {data.videos.length < total && `YouTube has ${data.videos.length} of the ${plural(total, "song")}. `}
+        Whole songs, no account needed. {data.videos.length < total && `Found ${data.videos.length} of the ${plural(total, "song")}. `}
         Some may not play in every country. <a href="https://www.youtube.com/t/terms" target="_blank" rel="noreferrer">YouTube’s terms</a>
       </p>
     </>
