@@ -58,8 +58,8 @@ function AuthPage({ mode }: { mode: "login" | "register" }) {
         </label>
         <label>
           Password
-          <input type="password" autoComplete={isNew ? "new-password" : "current-password"} required minLength={6} value={form.password} onChange={(event) => set({ password: event.target.value })} />
-          {isNew && <span className="hint">At least 6 characters</span>}
+          <input type="password" autoComplete={isNew ? "new-password" : "current-password"} required minLength={isNew ? 8 : undefined} value={form.password} onChange={(event) => set({ password: event.target.value })} />
+          {isNew && <span className="hint">At least 8 characters</span>}
         </label>
         {problem && <p className="problem" role="alert">{problem}</p>}
         <button className="button button-main" disabled={working}>{isNew ? "Create your gallery" : "Log in"}</button>

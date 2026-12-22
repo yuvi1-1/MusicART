@@ -2,7 +2,7 @@ const Club = require("../models/Club");
 const Print = require("../models/Print");
 const Round = require("../models/Round");
 const albums = require("../services/albums");
-const { WEEK, MAX_MEMBERS, MAX_CLUBS, latestRound, finishedMembers, revealIfDone } = require("../services/clubs");
+const { WEEK, MAX_MEMBERS, MAX_CLUBS, latestRound, finishedMembers, revealIfDone, leaveClub } = require("../services/clubs");
 const { toPublicPrint } = require("./printController");
 const { HttpError } = require("../middleware/errors");
 
@@ -168,21 +168,13 @@ async function removeMember(req, res) {
   if (!isMe && !same(club.owner, req.user)) throw new HttpError(403, "Only the person who started the club can remove people");
   if (!club.members.some((m) => same(m, leaving))) throw new HttpError(404, "That person is not in this club");
 
-  const staying = club.members.filter((m) => !same(m, leaving));
-  if (staying.length === 0) {
-    const rounds = await Round.find({ club: club._id }).distinct("_id");
-    await Print.updateMany({ round: { $in: rounds } }, { $unset: { sealedUntil: 1, round: 1 } });
-    await Round.deleteMany({ club: club._id });
-    await club.deleteOne();
-    return res.json({ message: "Club closed" });
-  }
-
-  club.members = staying.map((m) => m._id);
-  if (same(club.owner, leaving)) club.owner = staying[0]._id;
+  const { closed } = await leaveClub(club, leaving);
+  if (closed) return res.json({ message: "Club closed" });
   // The old link would let a removed person straight back in.
-  if (!isMe) club.inviteCode = Club.newInviteCode();
-  await club.save();
-  await revealIfDone(club, await latestRound(club));
+  if (!isMe) {
+    club.inviteCode = Club.newInviteCode();
+    await club.save();
+  }
   res.json({ message: isMe ? "You left the club" : "Member removed" });
 }
 

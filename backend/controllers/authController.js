@@ -1,10 +1,13 @@
 const bcrypt = require("bcryptjs");
 const jwt = require("jsonwebtoken");
 const User = require("../models/User");
+const { exportAccount, deleteAccount } = require("../services/account");
 const { HttpError } = require("../middleware/errors");
 
-function generateToken(userId) {
-  return jwt.sign({ id: userId }, process.env.JWT_SECRET, {
+const SHORTEST_PASSWORD = 8;
+
+function generateToken(user) {
+  return jwt.sign({ id: user._id, sessions: user.sessions || 0 }, process.env.JWT_SECRET, {
     expiresIn: "30d",
   });
 }
@@ -24,6 +27,12 @@ function readText(value) {
   return typeof value === "string" ? value.trim() : "";
 }
 
+function checkNewPassword(password) {
+  if (password.length < SHORTEST_PASSWORD) {
+    throw new HttpError(400, `Password must be at least ${SHORTEST_PASSWORD} characters`);
+  }
+}
+
 async function registerUser(req, res) {
   const username = readText(req.body?.username);
   const email = readText(req.body?.email).toLowerCase();
@@ -38,9 +47,7 @@ async function registerUser(req, res) {
   if (!/^\S+@\S+\.\S+$/.test(email)) {
     throw new HttpError(400, "That email address does not look right");
   }
-  if (password.length < 6) {
-    throw new HttpError(400, "Password must be at least 6 characters");
-  }
+  checkNewPassword(password);
 
   const handle = username.toLowerCase();
   const taken = await User.findOne({ $or: [{ email }, { handle }] });
@@ -53,7 +60,7 @@ async function registerUser(req, res) {
       email,
       password: await bcrypt.hash(password, 10),
     });
-    res.status(201).json({ token: generateToken(user._id), user: ownDetails(user) });
+    res.status(201).json({ token: generateToken(user), user: ownDetails(user) });
   } catch (error) {
     // Two people can pick the same name in the same second.
     if (error.code === 11000) throw takenError(Boolean(error.keyPattern?.handle));
@@ -75,7 +82,7 @@ async function loginUser(req, res) {
     throw new HttpError(400, "Wrong email or password");
   }
 
-  res.json({ token: generateToken(user._id), user: ownDetails(user) });
+  res.json({ token: generateToken(user), user: ownDetails(user) });
 }
 
 async function getCurrentUser(req, res) {
@@ -88,7 +95,37 @@ async function updateCurrentUser(req, res) {
   res.json({ user: ownDetails(req.user) });
 }
 
+/** The signed-in person, if they typed their password correctly. */
+async function confirmPassword(req) {
+  const typed = typeof req.body?.password === "string" ? req.body.password : "";
+  const user = await User.findById(req.user._id);
+  if (!user || !typed || !(await bcrypt.compare(typed, user.password))) throw new HttpError(400, "That is not your current password");
+  return user;
+}
+
+async function changePassword(req, res) {
+  const next = typeof req.body?.newPassword === "string" ? req.body.newPassword : "";
+  checkNewPassword(next);
+  const user = await confirmPassword(req);
+  user.password = await bcrypt.hash(next, 10);
+  user.sessions = (user.sessions || 0) + 1;
+  await user.save({ validateModifiedOnly: true });
+  res.json({ token: generateToken(user), user: ownDetails(user) });
+}
+
+async function downloadData(req, res) {
+  res.json(await exportAccount(req.user));
+}
+
+async function closeAccount(req, res) {
+  await deleteAccount(await confirmPassword(req));
+  res.json({ message: "Your account and everything in it has been deleted" });
+}
+
 module.exports = {
+  changePassword,
+  downloadData,
+  closeAccount,
   registerUser,
   loginUser,
   getCurrentUser,

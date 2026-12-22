@@ -112,13 +112,18 @@ export async function sharePoster(poster: Poster): Promise<"shared" | "saved" | 
     }
   }
 
+  saveFile(blob, name);
+  return "saved";
+}
+
+/** Puts a file in the person's downloads. */
+export function saveFile(blob: Blob, name: string) {
   const url = URL.createObjectURL(blob);
   const link = document.createElement("a");
   link.href = url;
   link.download = name;
   link.click();
   setTimeout(() => URL.revokeObjectURL(url), 10000);
-  return "saved";
 }
 
 /** Opens the phone's share sheet for a link, or copies it where there is none. */

@@ -29,6 +29,8 @@
 - **Duets** at `/duet/name/name`: two people's taste in one print, with what they agree on, fight about and should play each other next
 - **Following**: new prints from people you follow, on your home page
 - **Saved albums** to hear later
+- **Your data is yours**: download all of it, or delete your account and everything in it
+- **On your phone**: add it to the home screen and it opens like an app
 
 ## Run it
 
@@ -98,6 +100,8 @@ Apple allows about 20 searches a minute for the whole server. Albums and searche
 | --- | --- | --- | --- |
 | POST | `/api/auth/register`, `/api/auth/login` | | Get an account or a token |
 | GET, PATCH | `/api/auth/me` | ✓ | Your details; change your bio |
+| GET | `/api/auth/me/data` | ✓ | Everything saved about you |
+| POST | `/api/auth/me/password`, `/api/auth/me/delete` | ✓ | Change your password; delete your account |
 | GET | `/api/music/search?q=` | | Search albums |
 | GET | `/api/music/albums/:id` | | Album, songs, colours, average rating |
 | GET | `/api/music/albums/:id/prints` | | Everyone's prints of an album |

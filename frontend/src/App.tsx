@@ -1,6 +1,7 @@
 import { useEffect } from "react";
 import { BrowserRouter, Navigate, Route, Routes, useLocation, useParams } from "react-router-dom";
 import CrashScreen from "./components/CrashScreen";
+import SiteFooter from "./components/SiteFooter";
 import SiteHeader from "./components/SiteHeader";
 import { useUser } from "./lib/session";
 import AlbumPage from "./pages/AlbumPage";
@@ -15,8 +16,10 @@ import JoinPage from "./pages/JoinPage";
 import NotFoundPage from "./pages/NotFoundPage";
 import PeoplePage from "./pages/PeoplePage";
 import PrintPage from "./pages/PrintPage";
+import PrivacyPage from "./pages/PrivacyPage";
 import SavedPage from "./pages/SavedPage";
 import SearchPage from "./pages/SearchPage";
+import SettingsPage from "./pages/SettingsPage";
 import StartPage from "./pages/StartPage";
 import YearPage from "./pages/YearPage";
 
@@ -79,6 +82,8 @@ function App() {
             <Route path="/duet/:left" element={<DuetInvitePage />} />
             <Route path="/duet/:left/:right" element={<DuetPage />} />
             <Route path="/me/:page" element={<MyPage />} />
+            <Route path="/settings" element={<SettingsPage />} />
+            <Route path="/privacy" element={<PrivacyPage />} />
             <Route path="/start" element={<StartPage />} />
             <Route path="/saved" element={<SavedPage />} />
             <Route path="/login" element={<AuthPage key="login" mode="login" />} />
@@ -90,6 +95,7 @@ function App() {
           </Routes>
         </CrashScreen>
       </main>
+      <SiteFooter />
     </BrowserRouter>
   );
 }

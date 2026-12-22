@@ -1,11 +1,11 @@
 import { useMemo, useState, type FormEvent } from "react";
-import { Link, useNavigate } from "react-router-dom";
+import { Link } from "react-router-dom";
 import { formOf } from "../../../shared/print-engine.mjs";
 import FollowButton from "../components/FollowButton";
 import { LoadFailed, Loading, Notice } from "../components/Notice";
 import PrintWall from "../components/PrintWall";
 import { api, errorText, useApi } from "../lib/api";
-import { setSession, updateUser, useUser } from "../lib/session";
+import { updateUser, useUser } from "../lib/session";
 import { FORMS, monthOf, plural, useTitle } from "../lib/words";
 import type { Connection, Print, User } from "../types";
 
@@ -81,7 +81,6 @@ function Bio({ bio, onSaved }: { bio: string; onSaved: () => void }) {
 }
 
 function GalleryPage({ handle }: { handle: string }) {
-  const navigate = useNavigate();
   const user = useUser();
   const [order, setOrder] = useState<Order>("Month");
   const [copied, setCopied] = useState("");
@@ -145,7 +144,7 @@ function GalleryPage({ handle }: { handle: string }) {
             <button type="button" className="button" onClick={copyLink}>Copy gallery link</button>
             <Link className="button" to={`/duet/${owner.handle}`}>Make a duet</Link>
             <Link to="/saved">Saved albums</Link>
-            <button type="button" className="link" onClick={() => { setSession(null); navigate("/"); }}>Log out</button>
+            <Link to="/settings">Settings</Link>
             <span className="hint" role="status">{copied}</span>
           </div>
         )}

@@ -7,8 +7,9 @@ async function findUser(req) {
   if (!header.startsWith("Bearer ")) return null;
 
   try {
-    const { id } = jwt.verify(header.slice(7), process.env.JWT_SECRET);
-    return await User.findById(id).select("-password");
+    const { id, sessions = 0 } = jwt.verify(header.slice(7), process.env.JWT_SECRET);
+    const user = await User.findById(id).select("-password");
+    return user && (user.sessions || 0) === sessions ? user : null;
   } catch (error) {
     // Expired or tampered tokens count as signed out. Database errors do not.
     if (error instanceof jwt.JsonWebTokenError) return null;

@@ -1,0 +1,48 @@
+import { Link } from "react-router-dom";
+import { useTitle } from "../lib/words";
+
+function PrivacyPage() {
+  useTitle("Privacy");
+  return (
+    <article className="words">
+      <h1>Privacy</h1>
+      <p className="lead">MusicART has no ads and no trackers, and does not sell or share what you save here.</p>
+      <section>
+        <h2>What anyone can see</h2>
+        <ul>
+          <li>Your name, the line about yourself, and your gallery</li>
+          <li>Every print, with its rating, mood, date and favourite song</li>
+          <li>Notes you set to Everyone</li>
+          <li>Who you follow and who follows you</li>
+        </ul>
+      </section>
+      <section>
+        <h2>What stays private</h2>
+        <ul>
+          <li>Your email. It is only used to log in, and is never shown.</li>
+          <li>Your password. It is stored scrambled, so nobody can read it, including us.</li>
+          <li>Notes you set to Only me, and albums you save for later</li>
+          <li>Club prints, until your club finishes the album. Only members can see a club.</li>
+        </ul>
+        <p>Private notes are hidden from other people, but they are not encrypted. Do not use them for secrets.</p>
+      </section>
+      <section>
+        <h2>Where it is kept</h2>
+        <p>
+          The site runs on Vercel and the database on MongoDB Atlas, in Mumbai. Like most hosts, they briefly log visits, including IP
+          addresses, to keep the service running. Album covers load straight from Apple, so Apple can see that your browser asked for them.
+        </p>
+        <p>Your browser remembers that you are signed in, and any prints you made before signing up. There are no advertising cookies.</p>
+      </section>
+      <section>
+        <h2>Taking it back</h2>
+        <p>
+          <Link to="/settings">Settings</Link> lets you download everything or delete your account. Deleting is immediate and removes your prints,
+          notes, saved albums, follows and club places. Pictures other people have already saved or shared are out of our reach.
+        </p>
+      </section>
+    </article>
+  );
+}
+
+export default PrivacyPage;

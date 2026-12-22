@@ -17,7 +17,7 @@ describe("register", () => {
 
   it.each([
     [{ email: "" }, /Fill in/],
-    [{ password: "123" }, /6 characters/],
+    [{ password: "123" }, /8 characters/],
     [{ username: "no spaces" }, /letters, numbers/],
     [{ email: "nope" }, /email/],
     [{ email: { $gt: "" } }, /Fill in/],

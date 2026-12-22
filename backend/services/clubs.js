@@ -24,4 +24,24 @@ async function revealIfDone(club, round) {
   return true;
 }
 
-module.exports = { WEEK, MAX_MEMBERS, MAX_CLUBS, latestRound, finishedMembers, revealIfDone };
+/**
+ * Takes someone out of a club. The last person out closes it, and their prints
+ * become ordinary ones. If the founder leaves, the next member takes over.
+ */
+async function leaveClub(club, userId) {
+  const staying = club.members.map((m) => m._id || m).filter((id) => String(id) !== String(userId));
+  if (staying.length === 0) {
+    const rounds = await Round.find({ club: club._id }).distinct("_id");
+    await Print.updateMany({ round: { $in: rounds } }, { $unset: { sealedUntil: 1, round: 1 } });
+    await Round.deleteMany({ club: club._id });
+    await club.deleteOne();
+    return { closed: true };
+  }
+  club.members = staying;
+  if (String(club.owner) === String(userId)) club.owner = staying[0];
+  await club.save();
+  await revealIfDone(club, await latestRound(club));
+  return { closed: false };
+}
+
+module.exports = { WEEK, MAX_MEMBERS, MAX_CLUBS, latestRound, finishedMembers, revealIfDone, leaveClub };

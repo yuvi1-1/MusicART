@@ -40,6 +40,12 @@ const userSchema = new mongoose.Schema(
       maxlength: [200, "Keep your bio under 200 characters"],
     },
 
+    // Goes up when the password changes, which signs out every other device.
+    sessions: {
+      type: Number,
+      default: 0,
+    },
+
     avatarUrl: {
       type: String,
       default: "",
