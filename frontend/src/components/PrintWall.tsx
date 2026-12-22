@@ -1,0 +1,41 @@
+import { Link } from "react-router-dom";
+import type { Print } from "../types";
+import { printLabel, shortDate } from "../lib/words";
+import PrintCanvas from "./PrintCanvas";
+
+interface Props {
+  prints: Print[];
+  /** What to write under each print: whose it is, or which album. */
+  caption: "person" | "album" | "both";
+  /** Hang five-star prints at double size. */
+  feature?: boolean;
+}
+
+function PrintWall({ prints, caption, feature = false }: Props) {
+  return (
+    <ul className="wall">
+      {prints.map((print) => {
+        const big = feature && print.art.rating === 5;
+        return (
+          <li key={print.id} className={big ? "is-big" : undefined}>
+            <Link to={`/p/${print.id}`}>
+              <PrintCanvas art={print.art} label={printLabel(print, print.user.username)} />
+              <span className="wall-caption">
+                {caption !== "person" && <b>{print.albumName}</b>}
+                {caption === "person" && <b>{print.user.username}</b>}
+                <span>
+                  {caption === "both" && print.user.username}
+                  {caption === "album" && print.artistName}
+                  {caption === "person" && shortDate(print.listenedOn)}
+                </span>
+                {big && print.note && <q>{print.note}</q>}
+              </span>
+            </Link>
+          </li>
+        );
+      })}
+    </ul>
+  );
+}
+
+export default PrintWall;
