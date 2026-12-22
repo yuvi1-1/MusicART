@@ -8,8 +8,17 @@ it("finds albums and remembers the search", async () => {
   const first = await t.api.get("/api/music/search?q=glass");
   expect(first.body.albums).toHaveLength(1);
   expect(first.body.albums[0]).toMatchObject({ albumId: "1002", name: "Glass Garden" });
+  const calls = t.itunes.state.calls.length;
   await t.api.get("/api/music/search?q=GLASS");
-  expect(t.itunes.state.calls).toHaveLength(1);
+  expect(t.itunes.state.calls).toHaveLength(calls);
+});
+
+it("finds an album that Apple's album search leaves out", async () => {
+  t.itunes.state.missing = [1004];
+  const res = await t.api.get("/api/music/search?q=paper%20planets");
+  t.itunes.state.missing = [];
+  expect(res.body.albums).toHaveLength(1);
+  expect(res.body.albums[0]).toMatchObject({ albumId: "1004", artistName: "Ona Vale" });
 });
 
 it("asks for something to search for", async () => {

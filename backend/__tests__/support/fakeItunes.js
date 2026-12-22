@@ -32,7 +32,8 @@ function cover({ colours: [a, b, c, d] }) {
 }
 
 function startFakeItunes(port = 0) {
-  const state = { calls: [], fail: 0 };
+  // `missing` holds albums that album search leaves out, as Apple does.
+  const state = { calls: [], fail: 0, missing: [] };
   const server = http.createServer((req, res) => {
     const url = new URL(req.url, "http://localhost");
     const base = `http://localhost:${server.address().port}`;
@@ -52,7 +53,11 @@ function startFakeItunes(port = 0) {
     let results = [];
     if (url.pathname === "/search") {
       const term = url.searchParams.get("term").toLowerCase();
-      results = ALBUMS.filter((a) => term === "all" || `${a.name} ${a.artist}`.toLowerCase().includes(term)).map(collection);
+      const found = ALBUMS.filter((a) => term === "all" || `${a.name} ${a.artist}`.toLowerCase().includes(term));
+      results =
+        url.searchParams.get("entity") === "song"
+          ? found.flatMap((a) => a.tracks.map((t) => ({ ...collection(a), wrapperType: "track", kind: "song", trackName: t })))
+          : found.filter((a) => !state.missing.includes(a.id)).map(collection);
     } else {
       const album = ALBUMS.find((a) => String(a.id) === url.searchParams.get("id"));
       if (album) {

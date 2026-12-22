@@ -1,4 +1,5 @@
 const axios = require("axios");
+const { rankAlbums } = require("./rankAlbums");
 
 // Apple's search allows about 20 calls a minute for the whole server.
 // We stop just short of that instead of getting blocked.
@@ -49,9 +50,27 @@ function toAlbum(item) {
   };
 }
 
+/** The album a song is on. On a compilation the song's artist is not the album's. */
+const albumOfSong = (song) =>
+  toAlbum({ ...song, artistName: song.collectionArtistName || song.artistName });
+
+/**
+ * Apple's album search leaves out some well-known albums, even when you type
+ * the exact name. Its song search still finds their songs, so we ask for both
+ * and add the albums those songs are on.
+ */
 async function searchAlbums(term) {
-  const results = await call("/search", { term, media: "music", entity: "album", limit: 24 });
-  return results.filter((item) => item.collectionId && item.collectionName).map(toAlbum);
+  const [albums, songs] = await Promise.allSettled([
+    call("/search", { term, media: "music", entity: "album", limit: 30 }),
+    call("/search", { term, media: "music", entity: "song", limit: 100 }),
+  ]);
+  if (albums.status === "rejected" && songs.status === "rejected") throw albums.reason;
+
+  const usable = (item) => item.collectionId && item.collectionName;
+  return rankAlbums(term, [
+    (albums.value || []).filter(usable).map(toAlbum),
+    (songs.value || []).filter(usable).map(albumOfSong),
+  ]).slice(0, 24);
 }
 
 /** The album with its tracks in playing order, or null if Apple has no such album. */
