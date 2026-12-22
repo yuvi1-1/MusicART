@@ -1,0 +1,21 @@
+# Runs MusicART and its database:  docker compose up --build
+# Then open http://localhost:5050
+
+services:
+  app:
+    build: .
+    ports: ["5050:5050"]
+    environment:
+      MONGO_URI: mongodb://db:27017/musicart
+      # Fine for trying it on your own computer. Set a real one when hosting.
+      JWT_SECRET: ${JWT_SECRET:-only-for-local-use}
+      ITUNES_COUNTRY: ${ITUNES_COUNTRY:-US}
+    depends_on: [db]
+    restart: unless-stopped
+
+  db:
+    image: mongo:8
+    volumes: ["data:/data/db"]
+
+volumes:
+  data:

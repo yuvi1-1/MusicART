@@ -1,98 +1,115 @@
 # MusicART
 
-A social platform and digital diary for your music. Search any album, read and write reviews, save favourites, and keep a dated listening diary with your mood for each record.
+**Every album you hear, drawn.** Log an album and MusicART turns it into a print: a piece of art made from its songs, its cover colours and how it felt to you. Your prints hang in a gallery you can share.
+
+![A gallery of prints, arranged by month](docs/gallery.jpg)
+
+## How a print is made
+
+| What goes in | What it changes |
+| --- | --- |
+| Album cover | The five colours |
+| Songs and their lengths | One band per song; longer songs make wider bands |
+| Mood, set by dragging across the print | The form: ring, tide, bloom or storm |
+| Rating | How much of the drawing is finished |
+| Favourite song | The one band in the accent colour |
+| Who logged it, and when | Small variations, so no two match |
+
+![Making a print](docs/compose.jpg)
 
 ## Features
 
-- **Album search** backed by the iTunes Search API, with full track lists per album
-- **Accounts**: register and log in with JWT authentication (passwords hashed with bcrypt)
-- **Reviews and ratings**: rate albums and read what other listeners wrote
-- **Saved albums**: keep favourites on your profile
-- **Music diary**: log when you listened to an album and how it made you feel
+- **Try it first**: visitors can make prints before creating an account, and keep them afterwards
+- **Galleries** at `/@name`, arranged by month, mood or colour, with five-star prints hung larger
+- **One album, many prints**: every album page shows how everyone heard it
+- **Sharing**: a story-size picture, and links that show the print when pasted into a chat
+- **Diary**: notes for everyone or only you, listening dates and repeat listens
+- **Saved albums** to hear later
 
-## Tech stack
+## Run it
 
-| Layer | Stack |
-| --- | --- |
-| Frontend | React 19, TypeScript, Vite, React Router |
-| Backend | Node.js, Express 5, Mongoose |
-| Database | MongoDB |
-| Auth | JSON Web Tokens, bcryptjs |
-| Music data | iTunes Search API |
+The quickest way, with Docker:
 
-## Architecture
-
-```
-frontend/ (React + Vite)  ──HTTP──▶  backend/ (Express)  ──▶  MongoDB
-                                         │
-                                         └──▶ iTunes Search API
+```bash
+docker compose up --build      # http://localhost:5050
 ```
 
-```
-backend/
-  app.js           Express app and routes
-  server.js        MongoDB connection and startup
-  __tests__/       API tests (Jest + Supertest)
-  routes/          auth, music, reviews, favorites, diary
-  controllers/     request handlers
-  models/          User, Review, Favorite, DiaryEntry
-  middleware/      JWT auth guard
-frontend/src/
-  pages/           Home, AlbumDetails, Profile, Login, Register
-  components/      NavBar, AlbumCard, Footer
-  services/        API clients (base URL in services/config.ts)
-```
-
-The `index.html` / `index.js` files at the repo root are the original static prototype.
-
-## Getting started
-
-### Prerequisites
-
-- Node.js 20+
-- A MongoDB database (local or Atlas)
-
-### Backend setup
+For development, with Node.js 22 and a MongoDB database:
 
 ```bash
 cd backend
-cp .env.example .env   # then fill in MONGO_URI and JWT_SECRET
+cp .env.example .env           # fill in MONGO_URI and JWT_SECRET
 npm install
-npm run dev            # http://localhost:5050
-npm test               # Jest + Supertest API tests
+npm run dev                    # http://localhost:5050
+
+cd ../frontend                 # in a second terminal
+npm install
+npm run dev                    # http://localhost:5173
 ```
 
-### Frontend setup
+**Coming from the first version?** Run `npm run migrate` in `backend` once. It turns old reviews and diary entries into prints and gives each account a gallery address. Diary notes stay private, and the old data is left in place.
+
+## Tests
 
 ```bash
-cd frontend
-cp .env.example .env   # VITE_API_URL points at the backend
-npm install
-npm run dev            # http://localhost:5173
+cd backend && npm test                             # API, print engine and migration
+cd frontend && npm run lint && npm run build
 ```
+
+Tests use a throwaway MongoDB and a stand-in for Apple's music search, so they need no accounts. To try the whole app with invented albums, run `node __tests__/support/fakeItunes.js` and start the backend with `ITUNES_API_URL=http://localhost:5099`, then search for "all".
+
+## How it is built
+
+| Part | Made with |
+| --- | --- |
+| Website | React 19, TypeScript, Vite |
+| Backend | Node.js, Express 5, Mongoose |
+| Database | MongoDB |
+| Print engine | Plain JavaScript and canvas, no libraries |
+| Music data | iTunes Search API |
+
+```
+shared/print-engine.mjs   Draws a print. Used by the website and the server.
+backend/
+  services/albums.js      Fetches each album once, then keeps our own copy
+  services/palette.js     Takes five colours from a cover
+  services/previewImage.js  Draws the picture shown for shared links
+  controllers/ models/ routes/ middleware/
+  scripts/migrate-to-prints.js
+frontend/src/
+  components/PrintCanvas.tsx  One print on the page
+  components/MoodPrint.tsx    The print you can drag to set the mood
+  pages/  lib/
+```
+
+Apple allows about 20 searches a minute for the whole server. Albums and searches are saved so most visits need none of them, and when the limit is reached, search falls back to albums already saved.
 
 ## API
 
-| Method | Route | Auth | Purpose |
+| Method | Route | Signed in | Purpose |
 | --- | --- | --- | --- |
-| POST | `/api/auth/register` | | Create an account |
-| POST | `/api/auth/login` | | Log in, returns a JWT |
-| GET | `/api/auth/me` | ✓ | Current user |
+| POST | `/api/auth/register`, `/api/auth/login` | | Get an account or a token |
+| GET, PATCH | `/api/auth/me` | ✓ | Your details; change your bio |
 | GET | `/api/music/search?q=` | | Search albums |
-| GET | `/api/music/albums/:id/tracks` | | Album track list |
-| POST | `/api/reviews` | ✓ | Review an album |
-| GET | `/api/reviews/album/:albumId` | | Reviews for an album |
-| GET | `/api/reviews/me` | ✓ | My reviews |
-| DELETE | `/api/reviews/:id` | ✓ | Delete my review |
-| POST | `/api/favorites` | ✓ | Save an album |
-| GET | `/api/favorites/me` | ✓ | My saved albums |
+| GET | `/api/music/albums/:id` | | Album, songs, colours, average rating |
+| GET | `/api/music/albums/:id/prints` | | Everyone's prints of an album |
+| POST | `/api/prints` | ✓ | Log an album |
+| GET | `/api/prints/recent` | | Newest prints |
+| GET | `/api/prints/:id` | | One print |
+| PUT, DELETE | `/api/prints/:id` | ✓ | Change or delete your print |
+| GET | `/api/galleries/:handle` | | Someone's gallery |
+| POST | `/api/favorites` | ✓ | Save an album for later |
+| GET | `/api/favorites/me` | ✓ | Your saved albums |
 | DELETE | `/api/favorites/:albumId` | ✓ | Remove a saved album |
-| POST | `/api/diary` | ✓ | Add a diary entry |
-| GET | `/api/diary/me` | ✓ | My diary |
-| DELETE | `/api/diary/:id` | ✓ | Delete a diary entry |
 
-Authenticated routes expect `Authorization: Bearer <token>`.
+Prints, galleries and albums also have a `/preview.png`. Signed-in routes expect `Authorization: Bearer <token>`.
+
+## Hosting
+
+The Docker image runs the website and the API together, so it needs one service and one MongoDB database. Set `MONGO_URI`, `JWT_SECRET` and `PUBLIC_URL`, and `TRUST_PROXY=1` on hosts such as Render, Railway or Fly. See [`backend/.env.example`](backend/.env.example).
 
 ## License
 
 [MIT](LICENSE)
+
+The `index.html`, `index.js` and `style.css` files at the root are the original prototype.
