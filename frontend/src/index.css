@@ -1225,6 +1225,20 @@ main > section > h2 a {
   border-bottom: 1px solid var(--line);
 }
 
+/* Google draws its own button. Hold its space so the form does not jump. */
+.google {
+  width: 100%;
+  min-height: 44px;
+}
+
+.help {
+  display: grid;
+  gap: 8px;
+  max-width: 34em;
+  padding: 16px 18px;
+  background: var(--paper);
+}
+
 /* Settings and plain text pages */
 
 .settings {

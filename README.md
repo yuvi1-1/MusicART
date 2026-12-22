@@ -99,9 +99,10 @@ Apple allows about 20 searches a minute for the whole server. Albums and searche
 | Method | Route | Signed in | Purpose |
 | --- | --- | --- | --- |
 | POST | `/api/auth/register`, `/api/auth/login` | | Get an account or a token |
+| POST | `/api/auth/google` | | Sign in, sign up or recover an account with Google |
 | GET, PATCH | `/api/auth/me` | ✓ | Your details; change your bio |
 | GET | `/api/auth/me/data` | ✓ | Everything saved about you |
-| POST | `/api/auth/me/password`, `/api/auth/me/delete` | ✓ | Change your password; delete your account |
+| POST | `/api/auth/me/password`, `/api/auth/me/google`, `/api/auth/me/delete` | ✓ | Change your password; connect Google; delete your account |
 | GET | `/api/music/search?q=` | | Search albums |
 | GET | `/api/music/albums/:id` | | Album, songs, colours, average rating |
 | GET | `/api/music/albums/:id/prints` | | Everyone's prints of an album |
@@ -131,7 +132,7 @@ Prints, galleries, albums, years and duets also have a `/preview.png`. Signed-in
 
 ## Hosting
 
-**Vercel** (free): import this repository and add MongoDB Atlas from the project's Storage tab. That sets `MONGODB_URI`, and nothing else is needed. [`vercel.json`](vercel.json) holds the rest: pages come from the CDN, and `api/index.js` answers the API and shared links.
+**Vercel** (free): import this repository and add MongoDB Atlas from the project's Storage tab. That sets `MONGODB_URI`, and nothing else is needed. To offer "Continue with Google", which also lets people back in after a forgotten password, set `GOOGLE_CLIENT_ID`. [`vercel.json`](vercel.json) holds the rest: pages come from the CDN, and `api/index.js` answers the API and shared links.
 
 **Anywhere with Docker**: the image runs the website and the API together, so it needs one service and one MongoDB database. Set `MONGO_URI` and `PUBLIC_URL`, and `TRUST_PROXY=1` behind a proxy. See [`backend/.env.example`](backend/.env.example).
 

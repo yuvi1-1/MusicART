@@ -32,6 +32,10 @@ function PrivacyPage() {
           The site runs on Vercel and the database on MongoDB Atlas, in Mumbai. Like most hosts, they briefly log visits, including IP
           addresses, to keep the service running. Album covers load straight from Apple, so Apple can see that your browser asked for them.
         </p>
+        <p>
+          If you use Google to sign in, Google knows you signed in here, and tells us your name, email and an account number. We keep the email and
+          the number. Google’s button only loads on the sign-up, log-in and settings pages.
+        </p>
         <p>Your browser remembers that you are signed in, and any prints you made before signing up. There are no advertising cookies.</p>
       </section>
       <section>

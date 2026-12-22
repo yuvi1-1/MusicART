@@ -61,6 +61,8 @@ export interface User {
   handle: string;
   email: string;
   bio: string;
+  hasPassword?: boolean;
+  hasGoogle?: boolean;
 }
 
 export interface Favorite extends AlbumSummary {
