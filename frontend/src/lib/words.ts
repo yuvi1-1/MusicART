@@ -60,10 +60,10 @@ export const shortName = (name: string) =>
 
 /** Splits "Rockstar (Original Motion Picture Soundtrack)" into its name and the rest. */
 export function splitName(name: string): [string, string] {
-  const [, main, rest] = /^(.+?)\s*[([]([^()[\]]+)[)\]]$/.exec(name) ?? [];
-  if (main) return [main, rest];
   const kind = / - (Single|EP)$/i.exec(name);
-  return kind ? [name.slice(0, kind.index), kind[1]] : [name, ""];
+  const title = kind ? name.slice(0, kind.index) : name;
+  const [, main, rest] = /^(.+?)\s*[([]([^()[\]]+)[)\]]$/.exec(title) ?? [];
+  return main ? [main, rest] : [title, kind?.[1] ?? ""];
 }
 
 /**

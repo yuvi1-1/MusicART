@@ -139,7 +139,7 @@ async function photoOf(item) {
     url: info.thumburl,
     width: info.thumbwidth,
     height: info.thumbheight,
-    credit: stripTags(about.Artist?.value).slice(0, 80) || "Unknown author",
+    credit: stripTags(about.Artist?.value).replace(/\s*\(https?:[^)]*\)/g, "").slice(0, 80) || "Unknown author",
     license,
     licenseUrl: /^https?:/.test(about.LicenseUrl?.value || "") ? about.LicenseUrl.value : null,
     page: info.descriptionurl,

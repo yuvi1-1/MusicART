@@ -27,7 +27,7 @@ interface FullPlayer {
 function playersFor(album: Album, { spotifyId, youtubeId }: FullAlbumIds): FullPlayer[] {
   const plan = (name: string) => `Whole songs play if you are logged in to ${name} here with a paid plan. Otherwise you hear clips.`;
   return [
-    ...(youtubeId ? [{ name: "YouTube", url: `https://www.youtube-nocookie.com/embed/videoseries?list=${encodeURIComponent(youtubeId)}`, height: 380, note: "Whole songs, no account needed." }] : []),
+    ...(youtubeId ? [{ name: "YouTube", url: `https://www.youtube-nocookie.com/embed/videoseries?list=${encodeURIComponent(youtubeId)}`, height: 380, note: "Whole songs, no account needed. YouTube may not have every album in every country." }] : []),
     ...(spotifyId ? [{ name: "Spotify", url: `https://open.spotify.com/embed/album/${encodeURIComponent(spotifyId)}`, height: 380, note: plan("Spotify") }] : []),
     { name: "Apple Music", url: `https://embed.music.apple.com/us/album/${album.albumId}`, height: 450, note: plan("Apple Music") },
   ];

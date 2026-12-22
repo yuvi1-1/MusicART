@@ -7,7 +7,7 @@ import PrintWall from "../components/PrintWall";
 import SleeveNotes from "../components/SleeveNotes";
 import { useApi } from "../lib/api";
 import { useRoom } from "../lib/room";
-import { plural, splitName, useTitle } from "../lib/words";
+import { plural, shortName, splitName, useTitle } from "../lib/words";
 import type { ArtistAlbum, ArtistDetails, ArtistStory, Photo } from "../types";
 
 const AT_FIRST = 12;
@@ -35,7 +35,7 @@ function Records({ title, albums }: { title: string; albums: ArtistAlbum[] }) {
           <li key={album.albumId}>
             <Link to={`/album/${album.albumId}`}>
               <img src={album.artworkUrl} alt="" width="300" height="300" loading="lazy" />
-              <b>{splitName(album.name)[0]}</b>
+              <b>{shortName(splitName(album.name)[0])}</b>
               <span>
                 {album.releaseDate && new Date(album.releaseDate).getUTCFullYear()}
                 {album.averageRating !== null && `, ${album.averageRating} stars from ${plural(album.printCount, "print")}`}

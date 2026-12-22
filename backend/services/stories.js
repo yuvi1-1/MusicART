@@ -7,7 +7,7 @@ const KEEP_FOUND = 60 * DAY;
 const KEEP_MISSING = 7 * DAY;
 
 // Raise this when stories gain something new, and saved ones are read again.
-const STORY_VERSION = 1;
+const STORY_VERSION = 2;
 
 /** "12 March 1967", or as much of the date as is known. */
 function dateText(value) {
@@ -21,12 +21,26 @@ function dateText(value) {
   return date.toLocaleDateString("en-GB", { ...parts, timeZone: "UTC" });
 }
 
+/**
+ * Wikidata sometimes holds two different dates for one thing. Show the one the
+ * article agrees with, or none at all.
+ */
+function agreedDate(values, text = []) {
+  const dates = [...new Set(values.map(dateText).filter(Boolean))];
+  if (dates.length < 2) return dates[0] || null;
+  const article = text.join(" ");
+  const agreed = dates.filter((date) => article.includes(date.slice(-4)));
+  // The longest is the most exact: "6 January 1967" rather than "1967".
+  const years = new Set((agreed.length ? agreed : dates).map((date) => date.slice(-4)));
+  return years.size === 1 ? (agreed.length ? agreed : dates).sort((a, b) => b.length - a.length)[0] : null;
+}
+
 const capital = (text) => text.charAt(0).toUpperCase() + text.slice(1);
 
-/** Turns [label, ids or text] pairs into facts, leaving out anything unknown. */
-async function factsFrom(rows, most = 4) {
-  const names = await wiki.namesOf(rows.flatMap(([, value]) => (Array.isArray(value) ? value.slice(0, most) : [])));
-  return rows.flatMap(([label, value]) => {
+/** Turns [label, ids or text, how many to show] into facts, leaving out anything unknown. */
+async function factsFrom(rows) {
+  const names = await wiki.namesOf(rows.flatMap(([, value, most = 4]) => (Array.isArray(value) ? value.slice(0, most) : [])));
+  return rows.flatMap(([label, value, most = 4]) => {
     if (!value) return [];
     if (!Array.isArray(value)) return [{ label, value: String(value) }];
     const known = value.slice(0, most).map((id) => names.get(id)).filter(Boolean);
@@ -80,12 +94,13 @@ async function readArtistStory(artist) {
   const members = wiki.statements(item, "P527").filter((c) => c.mainsnak.datavalue.value.id);
   const [now, before] = [members.filter((c) => !c.qualifiers?.P582), members.filter((c) => c.qualifiers?.P582)].map((list) => list.map((c) => c.mainsnak.datavalue.value.id));
   const website = wiki.textOf(item, "P856");
+  const date = (property) => agreedDate(wiki.valuesOf(item, property), intro?.text);
 
   const facts = await factsFrom(
     isPerson
       ? [
-          ["Born", dateText(wiki.valuesOf(item, "P569")[0])],
-          ["Died", dateText(wiki.valuesOf(item, "P570")[0])],
+          ["Born", date("P569")],
+          ["Died", date("P570")],
           ["From", wiki.idsOf(item, "P19")],
           ["Plays", wiki.idsOf(item, "P1303")],
           ["Genres", wiki.idsOf(item, "P136")],
@@ -93,16 +108,15 @@ async function readArtistStory(artist) {
           ["Awards", wiki.idsOf(item, "P166")],
         ]
       : [
-          ["Formed", dateText(wiki.valuesOf(item, "P571")[0])],
-          ["Ended", dateText(wiki.valuesOf(item, "P576")[0])],
+          ["Formed", date("P571")],
+          ["Ended", date("P576")],
           ["From", wiki.idsOf(item, "P740")],
-          ["Members", now],
-          ["Former members", before],
+          ["Members", now, 8],
+          ["Former members", before, 8],
           ["Genres", wiki.idsOf(item, "P136")],
           ["Label", wiki.idsOf(item, "P264")],
           ["Awards", wiki.idsOf(item, "P166")],
-        ],
-    6
+        ]
   );
   if (!intro && !facts.length) return null;
   return {
@@ -148,4 +162,4 @@ async function storyFor(document, read) {
 const albumStory = (album) => storyFor(album, readAlbumStory);
 const artistStory = (artist) => storyFor(artist, readArtistStory);
 
-module.exports = { albumStory, artistStory, dateText };
+module.exports = { albumStory, artistStory, dateText, agreedDate };

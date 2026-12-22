@@ -1,7 +1,7 @@
 const Album = require("../models/Album");
 const Print = require("../models/Print");
 const { useApp } = require("./support/setup");
-const { dateText } = require("../services/stories");
+const { dateText, agreedDate } = require("../services/stories");
 
 const t = useApp();
 const story = async (path) => (await t.api.get(`/api/music/${path}/story`)).body.story;
@@ -104,4 +104,12 @@ it("writes only as much of a date as is known", () => {
   expect(dateText({ time: "+2016-05-00T00:00:00Z", precision: 10 })).toBe("May 2016");
   expect(dateText({ time: "+1960-00-00T00:00:00Z", precision: 8 })).toBeNull();
   expect(dateText(undefined)).toBeNull();
+});
+
+it("believes the article when Wikidata holds two dates", () => {
+  const dates = [{ time: "+1966-01-06T00:00:00Z", precision: 11 }, { time: "+1967-01-06T00:00:00Z", precision: 11 }];
+  expect(agreedDate(dates, ["He was born on 6 January 1967."])).toBe("6 January 1967");
+  expect(agreedDate(dates, ["He is a composer."])).toBeNull();
+  expect(agreedDate([dates[1], { time: "+1967-00-00T00:00:00Z", precision: 9 }])).toBe("6 January 1967");
+  expect(agreedDate([dates[0]])).toBe("6 January 1966");
 });
