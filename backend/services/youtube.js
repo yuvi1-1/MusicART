@@ -15,7 +15,10 @@ const PLAYLISTS_TO_TRY = 4;
 // With fewer of its songs than this, it is not really the album.
 const ENOUGH_SONGS = 0.7;
 
-const OTHER_VERSIONS = /\b(cover|karaoke|instrumental|reaction|remix|slowed|sped up|nightcore|8d|tutorial|lesson|live)\b/i;
+// Raise this when the matching changes, and saved answers are looked up again.
+const MATCH_VERSION = 2;
+
+const OTHER_VERSIONS = /\b(cover|karaoke|reaction|remix|slowed|sped up|nightcore|8d|tutorial|lesson|live)\b/i;
 
 const isOn = () => Boolean(process.env.YOUTUBE_API_KEY);
 
@@ -57,26 +60,50 @@ async function playable(ids) {
   return found;
 }
 
-const spaced = (text) => ` ${wordsOf(text).join(" ")} `;
+/**
+ * The words of a title by how they sound. The same Hindi song is spelled
+ * "Katiya Karun" and "Katiya Karoon", "Saadda Haq" and "Sadda Haq".
+ */
+const sounds = (text) =>
+  ` ${wordsOf(text)
+    .map((word) => word.replace(/ee/g, "i").replace(/oo/g, "u").replace(/ei/g, "ai").replace(/ey$/, "e").replace(/w/g, "v").replace(/(.)\1+/g, "$1"))
+    .join(" ")} `;
+
 // "Sadda Haq (feat. Someone)" is "Sadda Haq" to whoever uploads it.
 const songName = (name) => name.replace(/\s*[([].*$/, "").replace(/ - .*$/, "") || name;
 
 /** The video for each song, in album order, or null where there is none. */
 function matchSongs(album, videos) {
-  const artists = album.artistName.split(/,|&/).map(spaced);
+  const albumName = sounds(spokenName(album.name));
+  const artists = album.artistName.split(/,|&/).map(sounds);
   const left = new Set(videos);
-  return album.tracks.map((track) => {
-    const name = spaced(songName(track.name));
+
+  // Many songs share a name, so a video also has to come from the artist or
+  // name the album or artist, and be about as long as the song.
+  const evidence = (video, track, name) => {
+    const title = sounds(video.title);
+    if (!title.includes(name)) return 0;
+    if (OTHER_VERSIONS.test(video.title) && !OTHER_VERSIONS.test(track.name)) return 0;
+    const isOfficial = / - Topic$|VEVO$/i.test(video.channel) || artists.some((artist) => sounds(video.channel).includes(artist));
     const length = track.durationMs / 1000;
-    const isOfficial = (video) => / - Topic$|VEVO$/i.test(video.channel) || artists.some((artist) => spaced(video.channel).includes(artist));
-    const lengthGap = (video) => Math.abs(video.seconds - length);
+    const gap = Math.abs(video.seconds - length);
+    // An artist's own video is often cut short, but an hour-long loop is not the song.
+    if (length && gap > length * (isOfficial ? 0.65 : 0.5)) return 0;
+
+    const saysWhose = title.replace(name, " ").includes(albumName) || artists.some((artist) => title.includes(artist));
+    const isAsLong = !length || gap <= Math.max(15, length * 0.12);
+    const isInstrumental = /\binstrumental\b/i.test(video.title) && !/\binstrumental\b/i.test(track.name);
+    return (isOfficial ? 2 : 0) + (saysWhose ? 2 : 0) + (isAsLong ? 1 : 0) - (isInstrumental ? 1 : 0);
+  };
+
+  return album.tracks.map((track) => {
+    const name = sounds(songName(track.name));
     const [best] = [...left]
-      .filter((video) => spaced(video.title).includes(name) && (OTHER_VERSIONS.test(track.name) || !OTHER_VERSIONS.test(video.title)))
-      // The artist's own video can be cut shorter. Anyone else's has to be as long as the song.
-      .filter((video) => isOfficial(video) || !length || lengthGap(video) <= Math.max(15, length * 0.12))
-      .sort((a, b) => lengthGap(a) - lengthGap(b));
-    if (best) left.delete(best);
-    return best || null;
+      .map((video) => ({ video, score: evidence(video, track, name), gap: Math.abs(video.seconds - track.durationMs / 1000) }))
+      .filter(({ score }) => score >= 2)
+      .sort((x, y) => y.score - x.score || x.gap - y.gap);
+    if (best) left.delete(best.video);
+    return best?.video || null;
   });
 }
 
@@ -87,38 +114,39 @@ async function videosIn(playlistId) {
 
 async function findVideos(album, knownPlaylist) {
   const enough = Math.max(1, Math.ceil(album.tracks.length * ENOUGH_SONGS));
-  let best = [];
-  const tryPlaylist = async (playlistId) => {
-    const ids = await videosIn(playlistId);
-    if (ids.length < enough) return;
-    const found = matchSongs(album, [...(await playable(ids)).values()]).filter(Boolean);
-    if (found.length > best.length) best = found;
+  const seen = new Map();
+  let songs = [];
+  // People leave songs out of their playlists, so put several together.
+  const add = async (playlistId) => {
+    const fresh = (await videosIn(playlistId)).filter((id) => !seen.has(id));
+    for (const [id, video] of await playable(fresh)) seen.set(id, video);
+    songs = matchSongs(album, [...seen.values()]).filter(Boolean);
   };
 
-  if (knownPlaylist) await tryPlaylist(knownPlaylist);
-  if (best.length < enough) {
+  if (knownPlaylist) await add(knownPlaylist);
+  if (songs.length < enough) {
     const words = `${spokenName(album.name)} ${album.artistName} full album`;
     const results = await call("search", { part: "id", type: "playlist", q: words, maxResults: 10 });
     for (const { id } of results.slice(0, PLAYLISTS_TO_TRY)) {
-      await tryPlaylist(id.playlistId);
-      if (best.length === album.tracks.length) break;
+      await add(id.playlistId);
+      if (songs.length === album.tracks.length) break;
     }
   }
-  return best.length >= enough ? best.map((video) => video.id) : [];
+  return songs.length >= enough ? songs.map((video) => video.id) : [];
 }
 
 const looking = new Map();
 
 async function look(album, saved, knownPlaylist) {
   let videos = [];
-  if (saved?.videos.length) {
+  if (saved?.version === MATCH_VERSION && saved.videos.length) {
     const still = await playable(saved.videos);
     videos = saved.videos.filter((id) => still.has(id));
   }
   if (videos.length < album.tracks.length * ENOUGH_SONGS) videos = await findVideos(album, knownPlaylist);
   return YoutubeAlbum.findOneAndUpdate(
     { albumId: album.albumId },
-    { $set: { videos, checkedAt: new Date() } },
+    { $set: { videos, checkedAt: new Date(), version: MATCH_VERSION } },
     { upsert: true, returnDocument: "after" }
   );
 }
@@ -128,10 +156,10 @@ async function albumOnYoutube(album, knownPlaylist) {
   if (!isOn()) throw new HttpError(404, "YouTube is not set up here");
   if (!album.tracks.length) return [];
   const saved = await YoutubeAlbum.findOne({ albumId: album.albumId });
-  if (saved && Date.now() - saved.checkedAt < CHECK_AGAIN) return saved.videos;
+  if (saved?.version === MATCH_VERSION && Date.now() - saved.checkedAt < CHECK_AGAIN) return saved.videos;
 
   if (!looking.has(album.albumId)) looking.set(album.albumId, look(album, saved, knownPlaylist).finally(() => looking.delete(album.albumId)));
   return (await looking.get(album.albumId)).videos;
 }
 
-module.exports = { albumOnYoutube, isOn };
+module.exports = { albumOnYoutube, matchSongs, isOn };

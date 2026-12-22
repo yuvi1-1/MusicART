@@ -1,6 +1,7 @@
 const YoutubeAlbum = require("../models/YoutubeAlbum");
 const { startFakeYoutube } = require("./support/fakeYoutube");
 const { useApp } = require("./support/setup");
+const { matchSongs } = require("../services/youtube");
 
 const t = useApp();
 let youtube;
@@ -68,4 +69,31 @@ it("is only offered when there is a key", async () => {
   delete process.env.YOUTUBE_API_KEY;
   expect((await t.api.get("/api/music/albums/1001")).body.hasYoutube).toBe(false);
   expect((await listen()).status).toBe(404);
+});
+
+it("matches real film songs through different spellings and lengths", () => {
+  const album = {
+    name: "Rockstar (Original Motion Picture Soundtrack)",
+    artistName: "A.R. Rahman",
+    tracks: [["Phir Se Ud Chala", 269], ["Jo Bhi Main", 274], ["Katiya Karun", 238], ["Kun Faya Kun", 471], ["Haawa Haawa", 340], ["Tum Ko", 345], ["The Dichotomy of Fame", 161], ["Nadaan Parinde", 384], ["Tum Ho", 317], ["Saadda Haq", 363]]
+      .map(([name, seconds]) => ({ name, durationMs: seconds * 1000 })),
+  };
+  // Titles and lengths as T-Series and others put them on YouTube.
+  const videos = [
+    ["Unreleased", "ahdukejk", 3478],
+    ["Kun Faya Kun - 1 hour loop | Rockstar", "Loops", 3600],
+    ["Kun Faya Kun (Guitar Cover) | Rockstar", "Someone", 470],
+    ["ROCKSTAR: Phir Se Ud Chala (Full Song) | Ranbir Kapoor, Nargis Fakhri | A. R. Rahman, Mohit Chauhan", "T-Series", 213],
+    ["Jo bhi main Lyrical Video | Rockstar | Ranbir Kapoor | A R Rahman", "T-Series", 292],
+    ["Katiya Karoon Lyrical Video | Rockstar | Ranbir Kapoor | Nargis Fakhri | A R Rahman", "T-Series", 258],
+    ["ROCKSTAR: Kun Faya Kun (Full Video Song) | Ranbir Kapoor | A.R. Rahman, Javed Ali, Mohit Chauhan", "T-Series", 381],
+    ["\"HAAWA HAAWA Full Song Rockstar\"| Ranbir Kapoor, Nargis Fakhri", "T-Series", 313],
+    ["Tum Ko Dekha Toh Ye Khayal Aaya", "Ghazals", 340],
+    ["The Dichotomy of Fame Instrumental Song | Rockstar | Ranbir Kapoor, Nargis Fakhri", "T-Series", 170],
+    ["ROCKSTAR: Nadaan Parinde (Lyrical Video) | Ranbir Kapoor | A.R Rahman | Mohit Chauhan, Irshad Kamil", "T-Series", 402],
+    ["Rockstar: Tum Ho (Lyrical Video) Song | Ranbir Kapoor | Nargis | A R Rahman, Mohit Chauhan", "T-Series", 322],
+    ["Lyrical : Sadda Haq Video Song  | Rockstar | Ranbir Kapoor | Mohit Chauhan | A.R. Rahman", "T-Series", 381],
+  ].map(([title, channel, seconds], id) => ({ id, title, channel, seconds }));
+  // Only "Tum Ko" is missing: the one with that name is a different song.
+  expect(matchSongs(album, videos).map((video) => video?.id ?? null)).toEqual([3, 4, 5, 6, 7, null, 9, 10, 11, 12]);
 });

@@ -9,6 +9,8 @@ const youtubeAlbumSchema = new mongoose.Schema({
   albumId: { type: String, required: true, unique: true },
   // One video per song, in album order. Empty when the album was not found.
   videos: { type: [String], default: [] },
+  // Which version of the matching found them (MATCH_VERSION).
+  version: { type: Number },
   checkedAt: { type: Date, required: true, expires: 29 * DAY },
 });
 
