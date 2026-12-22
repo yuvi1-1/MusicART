@@ -9,6 +9,7 @@ const authRoutes = require("./routes/authRoutes");
 const printRoutes = require("./routes/printRoutes");
 const galleryRoutes = require("./routes/galleryRoutes");
 const favoriteRoutes = require("./routes/favoriteRoutes");
+const clubRoutes = require("./routes/clubRoutes");
 const pageRoutes = require("./routes/pageRoutes");
 const { notFound, handleErrors } = require("./middleware/errors");
 
@@ -16,7 +17,8 @@ function createApp({ siteFolder = path.join(__dirname, "../frontend/dist") } = {
   const app = express();
 
   // Behind a host's proxy, this makes rate limits count real visitors.
-  if (process.env.TRUST_PROXY) app.set("trust proxy", Number(process.env.TRUST_PROXY));
+  const proxies = Number(process.env.TRUST_PROXY || (process.env.VERCEL ? 1 : 0));
+  if (proxies) app.set("trust proxy", proxies);
 
   app.use(cors());
   app.use(express.json({ limit: "20kb" }));
@@ -26,6 +28,7 @@ function createApp({ siteFolder = path.join(__dirname, "../frontend/dist") } = {
   app.use("/api/prints", printRoutes);
   app.use("/api/galleries", galleryRoutes);
   app.use("/api/favorites", favoriteRoutes);
+  app.use("/api/clubs", clubRoutes);
   app.use("/api", notFound);
 
   // In production one server runs everything. In development Vite serves the site.

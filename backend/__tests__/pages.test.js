@@ -11,7 +11,7 @@ it("puts the album, listener and picture into a shared print link", async () => 
   const { id } = (await t.log(await t.signUp())).body.print;
   const res = await t.api.get(`/p/${id}`);
   expect(res.text).toContain("<title>Monsoon Radio, as heard by yuvi</title>");
-  expect(res.text).toMatch(new RegExp(`og:image" content="http://[^"]+/api/prints/${id}/preview.png"`));
+  expect(res.text).toMatch(new RegExp(`og:image" content="http://[^"]+/api/prints/${id}/preview.png\\?v=\\d+"`));
 });
 
 it("describes galleries and albums, and escapes what people type", async () => {

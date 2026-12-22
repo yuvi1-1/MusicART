@@ -28,7 +28,7 @@ function toPublicAlbum(album) {
 async function getAlbum(req, res) {
   const album = await albums.getAlbum(req.params.id);
   const [stats] = await Print.aggregate([
-    { $match: { albumId: album.albumId } },
+    { $match: { albumId: album.albumId, ...Print.open() } },
     { $group: { _id: null, count: { $sum: 1 }, average: { $avg: "$art.rating" } } },
   ]);
 
@@ -41,7 +41,7 @@ async function getAlbum(req, res) {
 
 /** Everyone's print of one album. */
 async function getAlbumPrints(req, res) {
-  const prints = await Print.find({ albumId: req.params.id })
+  const prints = await Print.find({ albumId: req.params.id, ...Print.open() })
     .sort({ createdAt: -1 })
     .limit(120)
     .populate("user", "username handle");
@@ -60,7 +60,7 @@ async function getAlbumPreview(req, res) {
     seed: Number(album.albumId) % 65536,
   };
   const png = await previewImage(`album:${album.albumId}:${album.palette.join()}`, [art]);
-  res.type("png").set("Cache-Control", "public, max-age=86400").send(png);
+  res.type("png").set("Cache-Control", "public, max-age=86400, s-maxage=604800").send(png);
 }
 
 /** Track lengths in whole seconds. Tracks with no length count as three minutes. */

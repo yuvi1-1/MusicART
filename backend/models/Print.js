@@ -38,6 +38,11 @@ const printSchema = new mongoose.Schema(
       required: true,
     },
 
+    // Club prints belong to a round, and stay hidden from everyone but their
+    // owner until this time passes or the round is revealed.
+    round: { type: mongoose.Schema.Types.ObjectId, ref: "Round" },
+    sealedUntil: { type: Date },
+
     // Set by scripts/migrate-to-prints.js so running it twice is safe.
     migratedFrom: { type: String },
   },
@@ -50,5 +55,21 @@ printSchema.index({ user: 1, listenedOn: -1 });
 printSchema.index({ albumId: 1, createdAt: -1 });
 printSchema.index({ createdAt: -1 });
 printSchema.index({ migratedFrom: 1 }, { unique: true, sparse: true });
+
+// One print per person per club round.
+printSchema.index(
+  { round: 1, user: 1 },
+  { unique: true, partialFilterExpression: { round: { $exists: true } } }
+);
+
+printSchema.virtual("isSealed").get(function () {
+  return Boolean(this.sealedUntil) && this.sealedUntil > new Date();
+});
+
+/**
+ * Every public list of prints must use this filter, or it would give away
+ * club prints before the reveal.
+ */
+printSchema.statics.open = () => ({ $or: [{ sealedUntil: null }, { sealedUntil: { $lte: new Date() } }] });
 
 module.exports = mongoose.model("Print", printSchema);

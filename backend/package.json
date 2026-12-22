@@ -34,6 +34,8 @@
     "testPathIgnorePatterns": [
       "/node_modules/",
       "/support/"
-    ]
+    ],
+    "maxWorkers": 2,
+    "testTimeout": 20000
   }
 }

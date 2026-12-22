@@ -1,5 +1,7 @@
 const Print = require("../models/Print");
+const Club = require("../models/Club");
 const albums = require("../services/albums");
+const { latestRound, revealIfDone } = require("../services/clubs");
 const { previewImage } = require("../services/previewImage");
 const { HttpError } = require("../middleware/errors");
 
@@ -22,6 +24,7 @@ function toPublicPrint(print, viewer) {
     listenNumber: print.listenNumber,
     note: showNote ? print.note : "",
     noteVisibility: isOwner ? print.noteVisibility : undefined,
+    isSealed: isOwner && print.isSealed ? true : undefined,
     art: print.art,
   };
 }
@@ -70,15 +73,41 @@ function readLog(body, album) {
   };
 }
 
+/** The open round this print is for, if it was made from a club's page. */
+async function findRound(req, albumId) {
+  if (!req.body.clubId) return {};
+  const club = await Club.findOne({ _id: req.body.clubId, members: req.user._id });
+  if (!club) throw new HttpError(404, "Club not found");
+  const round = await latestRound(club);
+  if (!round?.isOpen || round.albumId !== albumId) throw new HttpError(409, "Your club has finished this album. Reload the club to see the reveal.");
+  return { club, round };
+}
+
 async function createPrint(req, res) {
   const album = await albums.getAlbum(String(req.body?.albumId ?? ""));
   if (!album.tracks.length) throw new HttpError(400, "This album has no track list, so it cannot be drawn");
 
   const log = readLog(req.body, album);
   const earlier = await Print.countDocuments({ user: req.user._id, albumId: album.albumId });
-  const print = await Print.create({ ...log, user: req.user._id, listenNumber: earlier + 1 });
+  const { club, round } = await findRound(req, album.albumId);
+
+  let print;
+  try {
+    print = await Print.create({
+      ...log,
+      user: req.user._id,
+      listenNumber: earlier + 1,
+      ...(round && { round: round._id, sealedUntil: round.endsAt }),
+    });
+  } catch (error) {
+    if (error.code === 11000) throw new HttpError(409, "You have already made your print for this round");
+    throw error;
+  }
+
+  const revealed = round ? await revealIfDone(club, round) : false;
+  if (revealed) print.sealedUntil = undefined;
   print.user = req.user;
-  res.status(201).json({ print: toPublicPrint(print, req.user) });
+  res.status(201).json({ print: toPublicPrint(print, req.user), revealed });
 }
 
 async function findOwnPrint(req) {
@@ -111,20 +140,23 @@ async function deletePrint(req, res) {
 async function getPrint(req, res) {
   const print = await Print.findById(req.params.id).populate("user", "username handle");
   if (!print?.user) throw new HttpError(404, "Print not found");
+  if (print.isSealed && !(req.user && print.user._id.equals(req.user._id))) {
+    throw new HttpError(404, "This print is hidden until its club finishes the album");
+  }
   res.json({ print: toPublicPrint(print, req.user) });
 }
 
 /** The newest prints by everyone, for the home page. */
 async function getRecentPrints(req, res) {
-  const prints = await Print.find().sort({ createdAt: -1 }).limit(24).populate("user", "username handle");
+  const prints = await Print.find(Print.open()).sort({ createdAt: -1 }).limit(24).populate("user", "username handle");
   res.json({ prints: prints.filter((p) => p.user).map((p) => toPublicPrint(p, req.user)) });
 }
 
 async function getPrintPreview(req, res) {
   const print = await Print.findById(req.params.id);
-  if (!print) throw new HttpError(404, "Print not found");
+  if (!print || print.isSealed) throw new HttpError(404, "Print not found");
   const png = await previewImage(`print:${print._id}:${print.updatedAt.getTime()}`, [print.art]);
-  res.type("png").set("Cache-Control", "public, max-age=3600").send(png);
+  res.type("png").set("Cache-Control", "public, max-age=3600, s-maxage=86400").send(png);
 }
 
 module.exports = {
