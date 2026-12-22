@@ -38,7 +38,7 @@ const PAGES = [
   { title: "The Late Locals", item: "Q2", description: "Indian indie pop band", words: "The Late Locals ( ; also written as Late Locals) are an Indian indie pop band formed in Mumbai in 2016. They take their name from the last trains home, and are known for songs about the city at night.\nThe band met as students and played their first show in a tea shop. Their second album, Monsoon Radio, brought them listeners around the world." },
   { title: "Glass Garden", item: "Q5", description: "Botanical garden in Kochi, India", words: "Glass Garden is a botanical garden, where Nila Rao once played." },
   { title: "Glass Garden (album)", item: "Q3", description: "2019 studio album by Nila Rao", words: "Glass Garden is an ambient album by Nila Rao." },
-  { title: "Nila Rao", item: "Q4", description: "Indian musician (born 1988)", words: "Nila Rao is an Indian musician who plays the veena through old tape machines." },
+  { title: "Nila Rao", item: "Q4", description: "Indian musician (born 1988)", words: "Nila Rao (born 12 March 1988) is an Indian musician who plays the veena through old tape machines." },
   { title: "Concrete Summer", item: "Q7", description: "1974 film by Someone Else", words: "Concrete Summer is a film." },
   { title: "रात की रेल", item: "Q6", description: "2018 Indian film by Ishaan Roy", words: "रात की रेल is a 2018 Indian Hindi-language film about a night train." },
   { title: "Night Shift", item: "Q8", description: "Topics referred to by the same term", isList: true, words: "Night Shift may refer to:" },

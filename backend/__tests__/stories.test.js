@@ -106,10 +106,12 @@ it("writes only as much of a date as is known", () => {
   expect(dateText(undefined)).toBeNull();
 });
 
-it("believes the article when Wikidata holds two dates", () => {
-  const dates = [{ time: "+1966-01-06T00:00:00Z", precision: 11 }, { time: "+1967-01-06T00:00:00Z", precision: 11 }];
-  expect(agreedDate(dates, ["He was born on 6 January 1967."])).toBe("6 January 1967");
-  expect(agreedDate(dates, ["He is a composer."])).toBeNull();
-  expect(agreedDate([dates[1], { time: "+1967-00-00T00:00:00Z", precision: 9 }])).toBe("6 January 1967");
-  expect(agreedDate([dates[0]])).toBe("6 January 1966");
+it("shows a date only if the article agrees with it", () => {
+  const [born1966, born1967] = ["+1966-01-06T00:00:00Z", "+1967-01-06T00:00:00Z"].map((time) => ({ time, precision: 11 }));
+  expect(agreedDate([born1966, born1967], ["He was born on 6 January 1967."])).toBe("6 January 1967");
+  expect(agreedDate([born1966], ["He was born on 6 January 1967."])).toBeNull();
+  expect(agreedDate([born1967, { time: "+1967-00-00T00:00:00Z", precision: 9 }], ["Born in 1967."])).toBe("6 January 1967");
+  // With no article there is nothing to disagree with, unless there are two.
+  expect(agreedDate([born1966])).toBe("6 January 1966");
+  expect(agreedDate([born1966, born1967])).toBeNull();
 });

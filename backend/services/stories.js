@@ -7,7 +7,7 @@ const KEEP_FOUND = 60 * DAY;
 const KEEP_MISSING = 7 * DAY;
 
 // Raise this when stories gain something new, and saved ones are read again.
-const STORY_VERSION = 2;
+const STORY_VERSION = 3;
 
 /** "12 March 1967", or as much of the date as is known. */
 function dateText(value) {
@@ -22,17 +22,16 @@ function dateText(value) {
 }
 
 /**
- * Wikidata sometimes holds two different dates for one thing. Show the one the
- * article agrees with, or none at all.
+ * Wikidata and Wikipedia do not always agree on a date, and a page must not
+ * show two. The article wins: a date it does not mention is left out.
  */
 function agreedDate(values, text = []) {
-  const dates = [...new Set(values.map(dateText).filter(Boolean))];
-  if (dates.length < 2) return dates[0] || null;
   const article = text.join(" ");
-  const agreed = dates.filter((date) => article.includes(date.slice(-4)));
+  const yearOf = (date) => date.slice(-4);
+  const dates = values.map(dateText).filter((date) => date && (!article || article.includes(yearOf(date))));
+  if (new Set(dates.map(yearOf)).size !== 1) return null;
   // The longest is the most exact: "6 January 1967" rather than "1967".
-  const years = new Set((agreed.length ? agreed : dates).map((date) => date.slice(-4)));
-  return years.size === 1 ? (agreed.length ? agreed : dates).sort((a, b) => b.length - a.length)[0] : null;
+  return dates.sort((x, y) => y.length - x.length)[0];
 }
 
 const capital = (text) => text.charAt(0).toUpperCase() + text.slice(1);
