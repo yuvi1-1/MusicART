@@ -3,13 +3,14 @@ import { Link, useLocation, useNavigate, useParams } from "react-router-dom";
 import ColourBar from "../components/ColourBar";
 import FollowButton from "../components/FollowButton";
 import { LoadFailed, Loading, Notice } from "../components/Notice";
-import PrintCanvas from "../components/PrintCanvas";
+import PlayablePrint from "../components/PlayablePrint";
 import PrintWall from "../components/PrintWall";
 import { Stars } from "../components/Stars";
 import { api, errorText, useApi } from "../lib/api";
+import { useRoom } from "../lib/room";
 import { printPoster, sharePoster } from "../lib/share";
 import { formFor, listenText, longDate, printLabel, titleWidth, useTitle } from "../lib/words";
-import type { Connection, Print } from "../types";
+import type { Album, Connection, Print } from "../types";
 
 function Actions({ print, follow }: { print: Print; follow: Connection }) {
   const navigate = useNavigate();
@@ -77,6 +78,8 @@ function PrintPage() {
   const { data, error, loading, reload } = useApi<{ print: Print; follow: Connection }>(`/prints/${id}`);
   const { print, follow } = data ?? {};
   const others = useApi<{ prints: Print[] }>(print ? `/music/albums/${print.albumId}/prints` : null);
+  const album = useApi<{ album: Album }>(print ? `/music/albums/${print.albumId}` : null).data?.album;
+  useRoom(print?.art.palette);
   useTitle(print && `${print.albumName}, as heard by ${print.user.username}`);
 
   if (loading) return <Loading what="print" />;
@@ -92,12 +95,12 @@ function PrintPage() {
     <>
       <article className="exhibit">
         <div className="exhibit-print">
-          <PrintCanvas key={print.id} art={print.art} label={printLabel(print, print.user.username)} drawOn={fresh} />
+          <PlayablePrint key={print.id} album={album} art={print.art} label={printLabel(print, print.user.username)} drawOn={fresh} />
           <ColourBar palette={print.art.palette} />
         </div>
         <div className="exhibit-words">
           <h1 className={titleWidth(print.albumName)}><Link to={`/album/${print.albumId}`}>{print.albumName}</Link></h1>
-          <p className="album-artist">{print.artistName}</p>
+          <p className="album-artist">{album?.artistId ? <Link to={`/artist/${album.artistId}`}>{print.artistName}</Link> : print.artistName}</p>
           <Stars rating={print.art.rating} />
           <p>
             Heard by <Link to={`/@${print.user.handle}`}>{print.user.username}</Link> on {longDate(print.listenedOn)}.{" "}
@@ -109,13 +112,16 @@ function PrintPage() {
           {print.note && print.noteVisibility === "me" && <p className="hint">Only you can read this note.</p>}
           {print.isSealed && <p className="hint">Hidden from everyone else until your club finishes this album.</p>}
           <Actions key={print.id} print={print} follow={follow} />
+          <p><Link to={`/album/${print.albumId}`}>Songs and story of this album</Link></p>
         </div>
       </article>
       {rest.length > 0 && (
-        <section>
-          <h2>More ways it was heard</h2>
-          <PrintWall prints={rest} caption="person" />
-        </section>
+        <div className="neutral">
+          <section>
+            <h2>More ways it was heard</h2>
+            <PrintWall prints={rest} caption="person" />
+          </section>
+        </div>
       )}
     </>
   );

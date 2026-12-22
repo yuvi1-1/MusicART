@@ -21,6 +21,7 @@
     { "source": "/api/(.*)", "destination": "/api" },
     { "source": "/p/:id", "destination": "/api" },
     { "source": "/album/:id", "destination": "/api" },
+    { "source": "/artist/:id", "destination": "/api" },
     { "source": "/join/:code", "destination": "/api" },
     { "source": "/@:handle", "destination": "/api" },
     { "source": "/@:handle/:page", "destination": "/api" },

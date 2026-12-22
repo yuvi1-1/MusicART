@@ -7,6 +7,7 @@ const albumSchema = new mongoose.Schema(
     albumId: { type: String, required: true, unique: true },
     name: { type: String, required: true },
     artistName: { type: String, required: true },
+    artistId: { type: String, default: "" },
     artworkUrl: { type: String, default: "" },
     genre: { type: String, default: "" },
     releaseDate: { type: Date },
@@ -28,6 +29,13 @@ const albumSchema = new mongoose.Schema(
     paletteFromCover: { type: Boolean, default: false },
     // Which version of the colour picker chose them (PALETTE_VERSION).
     paletteVersion: { type: Number, default: 1 },
+    // Which version of the details above was saved (DETAILS_VERSION).
+    detailsVersion: { type: Number, default: 1 },
+
+    // What Wikipedia and Wikidata say about it. See services/stories.js
+    story: { type: mongoose.Schema.Types.Mixed },
+    storyAt: { type: Date },
+    storyVersion: { type: Number },
   },
   {
     timestamps: true,

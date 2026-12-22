@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useMemo, useState, type ReactNode } from "react";
 import { Link } from "react-router-dom";
 import MoodPrint from "../components/MoodPrint";
 import PeopleList from "../components/PeopleList";
@@ -6,38 +6,74 @@ import PrintCanvas from "../components/PrintCanvas";
 import PrintWall from "../components/PrintWall";
 import SearchForm from "../components/SearchForm";
 import { useApi } from "../lib/api";
+import { useRoom } from "../lib/room";
 import { DUET, FORM_SAMPLES, HERO, YEAR } from "../lib/samples";
 import { useUser } from "../lib/session";
 import { FORMS, formFor, useTitle, yearInReview } from "../lib/words";
-import type { ClubSummary, FoundPerson, Print } from "../types";
+import type { Art, ClubSummary, FeaturedAlbum, FoundPerson, Print } from "../types";
 
-function Welcome() {
-  const [art, setArt] = useState(HERO.art);
+const DAY = Math.floor(Date.now() / 86_400_000);
+
+/** Today's record for the front page, and the others to pick from. */
+function useRecords() {
+  const { data, loading } = useApi<{ albums: FeaturedAlbum[] }>("/music/featured");
+  const [picked, setPicked] = useState<string>();
+  const albums = data?.albums ?? [];
+  const album = albums.find((other) => other.albumId === picked) ?? albums[DAY % (albums.length || 1)];
+  return { albums, album, loading, pick: setPicked };
+}
+
+function artFor(album?: FeaturedAlbum): Art {
+  if (!album) return HERO.art;
+  return { palette: album.palette, bands: album.bands, energy: 0.72, light: 0.8, rating: 5, favouriteTrack: Math.floor(album.bands.length / 2), seed: Number(album.albumId) % 65536 };
+}
+
+/** The front page wears one record's colours. Picking another redraws it all. */
+function Front({ children }: { children: ReactNode }) {
+  const { albums, album, loading, pick } = useRecords();
+  const [mood, setMood] = useState({ energy: 0.72, light: 0.8 });
+  const plain = useMemo(() => artFor(album), [album]);
+  const art = useMemo(() => ({ ...plain, ...mood }), [plain, mood]);
+  useRoom(loading ? undefined : art.palette);
 
   return (
-    <section className="hero">
-      <div className="hero-words">
-        <h1>Every album you hear, drawn.</h1>
-        <p>
-          Log an album and MusicART draws it from its songs, its cover colours and how it felt to you. Hang the prints in a
-          gallery of your own.
-        </p>
-        <SearchForm large />
-        <p className="hint">Make your first prints without an account.</p>
+    <section className="front">
+      <div className="hero">
+        <div className="hero-words">{children}</div>
+        <div className="hero-print">
+          {!loading && (
+            <MoodPrint
+              key={album?.albumId}
+              art={art}
+              label={`${album ? `${album.name} by ${album.artistName}` : "Sample print"}. ${formFor(art).one}, ${formFor(art).mood}.`}
+              onMood={(energy, light) => setMood({ energy, light })}
+              drawOn
+              scrollPast
+            />
+          )}
+          {album && (
+            <p className="placard" aria-live="polite">
+              <b>{album.name}, {album.artistName}</b>
+              <span>Heard as {formFor(art).mood}. Drag on the print to change how it felt.</span>
+              <Link to={`/album/${album.albumId}`}>Hear it and read its story</Link>
+            </p>
+          )}
+        </div>
       </div>
-      <div className="hero-print">
-        <MoodPrint
-          art={art}
-          label={`Sample print. ${formFor(art).one}, ${formFor(art).mood}.`}
-          onMood={(energy, light) => setArt((now) => ({ ...now, energy, light }))}
-          drawOn
-          scrollPast
-        />
-        <p className="placard" aria-live="polite">
-          <b>{formFor(art).one}</b>
-          <span>For a listen that felt {formFor(art).mood}. Tap or drag on the print to change it.</span>
-        </p>
-      </div>
+      {albums.length > 1 && (
+        <div className="crate">
+          <h2>Draw another record</h2>
+          <ul>
+            {albums.map((other) => (
+              <li key={other.albumId}>
+                <button type="button" aria-pressed={other === album} aria-label={`${other.name} by ${other.artistName}`} onClick={() => pick(other.albumId)}>
+                  <img src={other.artworkUrl.replace("600x600", "300x300")} alt="" width="150" height="150" />
+                </button>
+              </li>
+            ))}
+          </ul>
+        </div>
+      )}
     </section>
   );
 }
@@ -152,20 +188,32 @@ function HomePage() {
 
   return (
     <>
-      {user ? (
-        <section className="again">
-          <h1>What did you hear today?</h1>
-          <SearchForm large />
-          {year && <p>Your {year} is one print too. <Link to={`/@${user.handle}/${year}`}>See your year</Link></p>}
-          <ClubNews />
-        </section>
-      ) : (
-        <Welcome />
-      )}
-      {user && <Suggestions key={user.handle} />}
-      <FreshPrints key={user?.handle} isSignedIn={Boolean(user)} />
-      {!user && <HowToRead />}
-      {!user && <BiggerPrints />}
+      <Front>
+        {user ? (
+          <>
+            <h1>What did you hear today?</h1>
+            <SearchForm large />
+            {year && <p>Your {year} is one print too. <Link to={`/@${user.handle}/${year}`}>See your year</Link></p>}
+            <ClubNews />
+          </>
+        ) : (
+          <>
+            <h1>Every album you hear, drawn.</h1>
+            <p>
+              Hear the songs, read the story, then say how it felt. MusicART draws each album from its songs and its cover, and hangs it in a gallery of
+              your own.
+            </p>
+            <SearchForm large />
+            <p className="hint">Make your first prints without an account.</p>
+          </>
+        )}
+      </Front>
+      <div className="neutral">
+        {user && <Suggestions key={user.handle} />}
+        <FreshPrints key={user?.handle} isSignedIn={Boolean(user)} />
+        {!user && <HowToRead />}
+        {!user && <BiggerPrints />}
+      </div>
     </>
   );
 }

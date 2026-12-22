@@ -3,29 +3,68 @@
   colour against plain neutral grey, so the walls stay grey and the prints
   bring all the colour. Reflex blue, a printer's ink, marks what you can use.
 
+  Pages about one record are the exception. They are the inside of its sleeve,
+  and take their colours from its cover: lib/room.ts swaps the variables below.
+  .neutral brings the grey wall back for the part of a page that hangs prints.
+
   One typeface, Anek, does everything. Its letters can be wide or narrow, and
   it is made in India for Indian scripts, so Hindi titles match English ones.
 */
 
-:root {
+:root,
+.neutral {
   --wall: #d3d6d8;
   --wall-deep: #c2c7ca;
   --paper: #fff;
   --ink: #000;
+  --on-ink: #fff;
   --quiet: #43484c;
   --line: #9ba1a5;
-  --reflex: #1c1fb8;
+  --link: #1c1fb8;
+  --button: #1c1fb8;
+  --button-deep: #12147f;
+  --on-button: #fff;
   --alert: #a3102c;
 
+  color: var(--ink);
+  background: var(--wall);
+}
+
+:root {
   --gutter: clamp(18px, 4vw, 56px);
   --gap-section: clamp(56px, 8vw, 104px);
 
   font-family: "Anek Latin Variable", "Anek Devanagari Variable", "Noto Sans", sans-serif;
   font-size: 17px;
   line-height: 1.5;
-  color: var(--ink);
-  background: var(--wall);
+  transition: background-color 0.6s;
   -webkit-font-smoothing: antialiased;
+}
+
+/* Fills the window from edge to edge without changing the page's width. */
+.neutral {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: var(--gap-section);
+  isolation: isolate;
+  position: relative;
+  padding: clamp(44px, 6vw, 84px) 0;
+}
+
+.neutral::before {
+  content: "";
+  position: absolute;
+  inset: 0 -100vmax;
+  z-index: -1;
+  background: inherit;
+}
+
+#root {
+  overflow-x: clip;
+}
+
+.neutral:empty {
+  display: none;
 }
 
 *,
@@ -65,7 +104,7 @@ img {
 }
 
 a {
-  color: var(--reflex);
+  color: var(--link);
   text-underline-offset: 0.18em;
   text-decoration-thickness: 1px;
 }
@@ -75,7 +114,7 @@ a:hover {
 }
 
 :focus-visible {
-  outline: 3px solid var(--reflex);
+  outline: 3px solid var(--link);
   outline-offset: 3px;
 }
 
@@ -111,6 +150,13 @@ h2 {
 .title-tight {
   font-stretch: 78%;
   letter-spacing: -0.01em;
+}
+
+/* Hindi and other scripts with marks above and below their letters. */
+h1.title-tall,
+.big-title h1.title-tall {
+  line-height: 1.12;
+  letter-spacing: 0;
 }
 
 .hint {
@@ -170,7 +216,8 @@ main {
   padding: clamp(20px, 3vw, 44px) var(--gutter) 120px;
 }
 
-main > section > h2 {
+main > section > h2,
+.neutral > section > h2 {
   margin-bottom: 22px;
 }
 
@@ -195,13 +242,13 @@ main > section > h2 {
 }
 
 .button-main {
-  border-color: var(--reflex);
-  background: var(--reflex);
-  color: #fff;
+  border-color: var(--button);
+  background: var(--button);
+  color: var(--on-button);
 }
 
 .button-main:hover {
-  background: #12147f;
+  background: var(--button-deep);
 }
 
 .button-danger {
@@ -223,7 +270,7 @@ main > section > h2 {
   padding: 0;
   border: 0;
   background: none;
-  color: var(--reflex);
+  color: var(--link);
   font: inherit;
   text-decoration: underline;
   text-decoration-thickness: 1px;
@@ -256,7 +303,7 @@ textarea {
 }
 
 ::placeholder {
-  color: #666c70;
+  color: var(--quiet);
   opacity: 1;
 }
 
@@ -274,15 +321,16 @@ textarea {
   padding: 0 18px;
   border: 1.5px solid var(--ink);
   background: var(--ink);
-  color: #fff;
+  color: var(--on-ink);
   font: inherit;
   font-weight: 650;
   cursor: pointer;
 }
 
 .search button:hover {
-  border-color: var(--reflex);
-  background: var(--reflex);
+  border-color: var(--button);
+  background: var(--button);
+  color: var(--on-button);
 }
 
 .search-large {
@@ -323,7 +371,8 @@ textarea {
 }
 
 .star-empty {
-  fill: rgb(0 0 0 / 0.17);
+  fill: var(--ink);
+  opacity: 0.2;
 }
 
 .star-full {
@@ -423,7 +472,7 @@ textarea {
   margin: -13px 0 0 -13px;
   border: 3px solid #fff;
   border-radius: 50%;
-  background: var(--reflex);
+  background: var(--button);
   box-shadow: 0 0 0 1.5px #000;
   pointer-events: none;
 }
@@ -496,6 +545,40 @@ textarea {
   height: 5px;
 }
 
+.sleeve-plays {
+  padding: 0;
+}
+
+.sleeve-plays button,
+.sleeve-plays li > div {
+  padding-inline: 0;
+}
+
+.sleeve-plays button {
+  grid-template-columns: 22px minmax(0, 1fr) auto;
+  align-items: center;
+}
+
+.sleeve-plays .icon {
+  width: 17px;
+  height: 17px;
+}
+
+.sleeve-plays .is-playing {
+  font-weight: 750;
+}
+
+.sleeve-bar span {
+  display: block;
+  height: 100%;
+  transform: scaleX(0);
+  transform-origin: 0 50%;
+}
+
+.sleeve-plays .is-playing .sleeve-bar {
+  height: 12px;
+}
+
 .sleeve .is-picked {
   font-weight: 750;
 }
@@ -553,6 +636,66 @@ textarea {
 .placard b,
 .placard span {
   display: block;
+}
+
+.placard a {
+  display: inline-block;
+  margin-top: 6px;
+  font-weight: 650;
+}
+
+.front {
+  display: grid;
+  gap: clamp(32px, 4vw, 56px);
+}
+
+.crate {
+  display: grid;
+  gap: 14px;
+  min-width: 0;
+}
+
+.crate h2 {
+  font-size: 1.2rem;
+}
+
+/* Covers in a row, sliding under the edge of the window when they do not fit. */
+.crate ul {
+  display: flex;
+  gap: 12px;
+  margin: -14px calc(-1 * var(--gutter));
+  padding: 14px var(--gutter);
+  overflow-x: auto;
+  scrollbar-width: none;
+}
+
+.crate li {
+  flex: 1 0 84px;
+  max-width: 132px;
+}
+
+.crate button {
+  display: block;
+  width: 100%;
+  padding: 0;
+  border: 0;
+  background: none;
+  cursor: pointer;
+  transition: transform 0.2s;
+}
+
+.crate button:hover {
+  transform: translateY(-6px);
+}
+
+.crate button[aria-pressed="true"] {
+  outline: 3px solid var(--ink);
+  outline-offset: 3px;
+}
+
+.crate img {
+  width: 100%;
+  aspect-ratio: 1;
 }
 
 .again {
@@ -632,24 +775,6 @@ textarea {
   color: var(--quiet);
 }
 
-.album-head {
-  display: grid;
-  grid-template-columns: minmax(0, 340px) minmax(0, 1fr);
-  align-items: end;
-  gap: clamp(22px, 4vw, 60px);
-}
-
-.album-cover img {
-  width: 100%;
-  aspect-ratio: 1;
-  background: var(--wall-deep);
-}
-
-.album-words {
-  display: grid;
-  gap: 10px;
-}
-
 .album-artist {
   font-size: 1.35rem;
   line-height: 1.3;
@@ -657,16 +782,361 @@ textarea {
 
 .album-rating {
   display: flex;
+  flex-wrap: wrap;
   align-items: center;
   gap: 12px;
 }
 
-.album-words .actions {
-  margin-top: 16px;
+/* When the covers belong to the section above them. */
+.albums-inside {
+  margin-top: 0;
 }
 
-.album-tracks {
-  max-width: 760px;
+.found-artist {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 2px 18px;
+  padding: 16px 0 13px;
+  border-block: 1.5px solid var(--ink);
+  color: inherit;
+  text-decoration: none;
+}
+
+.found-artist b {
+  font-size: clamp(1.8rem, 4vw, 3rem);
+  font-weight: 750;
+  line-height: 1.05;
+}
+
+.found-artist:hover b {
+  text-decoration: underline;
+}
+
+/* Inside the sleeve: one album, or one artist */
+
+.big-title {
+  grid-column: 1 / -1;
+}
+
+.big-title h1 {
+  font-size: min(var(--size), 11.5rem);
+  line-height: 0.86;
+  letter-spacing: -0.035em;
+  text-wrap: balance;
+}
+
+.big-title p {
+  margin-top: 14px;
+  font-size: 1.2rem;
+  line-height: 1.3;
+}
+
+.record-head {
+  display: grid;
+  grid-template-columns: 200px minmax(0, 1fr);
+  align-items: end;
+  gap: clamp(22px, 3vw, 40px);
+}
+
+.record-head img {
+  width: 100%;
+  aspect-ratio: 1;
+}
+
+.record-words {
+  display: grid;
+  gap: 8px;
+}
+
+.record-words .actions {
+  margin-top: 12px;
+}
+
+.album-artist a {
+  color: inherit;
+}
+
+.record {
+  display: grid;
+  grid-template-columns: minmax(0, 1.1fr) minmax(0, 1fr);
+  align-items: start;
+  gap: clamp(28px, 5vw, 80px);
+}
+
+.record > .playable {
+  position: sticky;
+  top: 12px;
+}
+
+.record-songs {
+  display: grid;
+  gap: 22px;
+}
+
+.playable,
+.exhibit figure {
+  margin: 0;
+}
+
+.playable {
+  justify-self: center;
+  width: 100%;
+  max-width: calc((100vh - 130px) * 0.8);
+}
+
+.playable-sheet {
+  position: relative;
+  user-select: none;
+  -webkit-tap-highlight-color: transparent;
+}
+
+.playable-sheet.is-lit {
+  cursor: pointer;
+}
+
+/* The lit copy of the print, only while a song is pointed at or playing. */
+.playable-sheet > canvas + canvas {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  opacity: 0;
+  pointer-events: none;
+}
+
+.playable-sheet.is-lit > canvas + canvas {
+  opacity: 1;
+}
+
+/* An album's own print is round and on paper the colour of the page, so the
+   empty top and bottom of its sheet can slide under what is around it. */
+.record .playable-sheet {
+  margin-block: -10% -16%;
+}
+
+.playable figcaption {
+  position: relative;
+  min-height: 1.5em;
+  margin-top: 6px;
+  font-weight: 650;
+  text-align: center;
+}
+
+.apps {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 4px 18px;
+}
+
+.apps > span {
+  flex-basis: 100%;
+  font-weight: 700;
+}
+
+.apps button[aria-pressed="true"] {
+  font-weight: 700;
+  text-decoration-thickness: 3px;
+}
+
+.full-album {
+  display: grid;
+  gap: 12px;
+}
+
+.full-album iframe {
+  display: block;
+  width: 100%;
+  border: 0;
+  /* Spotify and Apple draw their players with round corners. */
+  border-radius: 12px;
+  background: var(--wall-deep);
+}
+
+/* Sleeve notes: the story on the left, the facts in a narrow column beside it */
+
+.notes {
+  display: grid;
+  grid-template-columns: minmax(0, 2.1fr) minmax(0, 1fr);
+  gap: 0 clamp(36px, 7vw, 120px);
+}
+
+.notes h2 {
+  grid-column: 1 / -1;
+}
+
+.notes-words {
+  display: grid;
+  align-content: start;
+  justify-items: start;
+  gap: 22px;
+}
+
+.notes-lead {
+  max-width: 34em;
+  font-size: clamp(1.3rem, 2.1vw, 1.85rem);
+  font-weight: 550;
+  line-height: 1.32;
+  letter-spacing: -0.005em;
+}
+
+.notes-rest {
+  columns: 2;
+  column-gap: clamp(24px, 3vw, 44px);
+}
+
+.notes-rest p + p {
+  margin-top: 0.9em;
+}
+
+.notes-more {
+  display: none;
+}
+
+.notes-facts {
+  align-self: start;
+  border-top: 1.5px solid var(--ink);
+}
+
+.notes-facts div {
+  padding: 10px 0 9px;
+  border-bottom: 1px solid var(--line);
+  line-height: 1.35;
+}
+
+.notes-facts dt {
+  color: var(--quiet);
+  font-size: 0.94rem;
+}
+
+.notes-facts dd {
+  font-weight: 650;
+}
+
+.artist-head {
+  display: grid;
+  grid-template-columns: minmax(0, 1.2fr) minmax(0, 1fr);
+  align-items: end;
+  gap: clamp(24px, 4vw, 60px);
+}
+
+.artist-head-plain {
+  grid-template-columns: minmax(0, 1fr);
+}
+
+.portrait {
+  margin: 0;
+}
+
+.portrait img {
+  width: 100%;
+  max-height: 78vh;
+  object-fit: cover;
+  object-position: 50% 25%;
+}
+
+.portrait figcaption {
+  margin-top: 8px;
+  color: var(--quiet);
+  font-size: 0.85rem;
+}
+
+.portrait a {
+  color: inherit;
+}
+
+/* The player: the sleeve's colours the other way round */
+
+.icon {
+  display: block;
+  width: 22px;
+  height: 22px;
+  fill: currentColor;
+}
+
+.player {
+  position: fixed;
+  inset: auto 0 0;
+  z-index: 5;
+  display: flex;
+  align-items: center;
+  gap: 6px 14px;
+  padding: 12px var(--gutter) 11px;
+  padding-bottom: max(11px, env(safe-area-inset-bottom));
+  line-height: 1.3;
+}
+
+.player a {
+  color: inherit;
+}
+
+.player button {
+  flex: none;
+  padding: 9px;
+  border: 0;
+  background: none;
+  color: inherit;
+  cursor: pointer;
+}
+
+.player :focus-visible {
+  outline-color: currentColor;
+}
+
+.player-line {
+  position: absolute;
+  inset: -5px 0 auto;
+  height: 5px;
+  background: inherit;
+}
+
+.player-line span {
+  display: block;
+  height: 100%;
+  transform: scaleX(0);
+  transform-origin: 0 50%;
+}
+
+.player-song {
+  flex: 1;
+  min-width: 0;
+}
+
+.player-song > * {
+  display: block;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.player-song b {
+  font-size: 1.15rem;
+}
+
+.player-song a:not(:hover) {
+  text-decoration: none;
+}
+
+.player-credit {
+  max-width: 17em;
+  font-size: 0.85rem;
+}
+
+.player-app {
+  padding: 9px 16px 8px;
+  border: 1.5px solid;
+  font-weight: 650;
+  text-decoration: none;
+}
+
+.player-app:hover {
+  text-decoration: underline;
+}
+
+/* Room for the player below the last thing on the page. */
+body:has(.player) {
+  padding-bottom: 84px;
 }
 
 /* Making a print */
@@ -769,7 +1239,7 @@ fieldset label {
 }
 
 input[type="radio"] {
-  accent-color: var(--reflex);
+  accent-color: var(--button);
   width: 1.05em;
   height: 1.05em;
   margin: 0 4px 0 0;
@@ -799,7 +1269,7 @@ input[type="radio"] {
 .exhibit-print {
   justify-self: end;
   width: 100%;
-  max-width: min(640px, calc((100vh - 150px) * 0.8));
+  max-width: min(640px, calc((100vh - 200px) * 0.8));
 }
 
 .exhibit-print .colour-bar {
@@ -879,7 +1349,7 @@ blockquote {
   border: 0;
   border-bottom: 3px solid transparent;
   background: none;
-  color: var(--reflex);
+  color: var(--link);
   font: inherit;
   cursor: pointer;
 }
@@ -1142,7 +1612,8 @@ blockquote {
 }
 
 .week h2 a,
-main > section > h2 a {
+main > section > h2 a,
+.neutral > section > h2 a {
   color: inherit;
   text-decoration-color: var(--line);
 }
@@ -1188,7 +1659,7 @@ main > section > h2 a {
 }
 
 .wall-caption em {
-  color: var(--reflex);
+  color: var(--link);
   font-style: normal;
 }
 
@@ -1411,13 +1882,83 @@ main > section > h2 a {
     position: static;
   }
 
-  .album-head {
-    grid-template-columns: minmax(0, 1fr);
-    align-items: start;
+  .big-title h1 {
+    font-size: min(calc(var(--size) * 1.45), var(--most));
   }
 
-  .album-cover {
-    max-width: 240px;
+  .record-head {
+    grid-template-columns: 116px minmax(0, 1fr);
+    align-items: start;
+    gap: 20px 18px;
+  }
+
+  .record-words .actions {
+    grid-column: 1 / -1;
+  }
+
+  .record,
+  .notes,
+  .artist-head {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .record > .playable {
+    position: static;
+  }
+
+  .notes {
+    gap: 0 0;
+  }
+
+  .notes-facts {
+    margin-top: 36px;
+  }
+
+  .notes-rest {
+    columns: auto;
+  }
+
+  .notes-rest:not(.is-open) {
+    display: none;
+  }
+
+  .notes-more {
+    display: inline;
+  }
+
+  .player {
+    display: grid;
+    grid-template: "play next song close" auto "credit credit credit credit" auto / auto auto minmax(0, 1fr) auto;
+    gap: 6px 4px;
+    padding-inline: 10px;
+  }
+
+  .player:has(.player-app) {
+    grid-template-areas: "play next song close" "credit credit credit credit" "app app app app";
+  }
+
+  .player-song {
+    padding-left: 6px;
+  }
+
+  .player button[aria-label="Close player"] {
+    grid-area: close;
+  }
+
+  .player-credit {
+    grid-area: credit;
+    max-width: none;
+    padding-left: 9px;
+  }
+
+  .player-app {
+    grid-area: app;
+    margin: 2px 9px 0;
+    text-align: center;
+  }
+
+  body:has(.player) {
+    padding-bottom: 170px;
   }
 
   .forms {

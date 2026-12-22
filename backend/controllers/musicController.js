@@ -1,5 +1,8 @@
 const Print = require("../models/Print");
 const albums = require("../services/albums");
+const artists = require("../services/artists");
+const { albumStory, artistStory } = require("../services/stories");
+const { featuredAlbums } = require("../services/featured");
 const { previewImage } = require("../services/previewImage");
 const { toPublicPrint } = require("./printController");
 const { HttpError } = require("../middleware/errors");
@@ -16,6 +19,7 @@ function toPublicAlbum(album) {
     albumId: album.albumId,
     name: album.name,
     artistName: album.artistName,
+    artistId: album.artistId,
     artworkUrl: album.artworkUrl,
     genre: album.genre,
     releaseDate: album.releaseDate,
@@ -48,6 +52,51 @@ async function getAlbumPrints(req, res) {
   res.json({ prints: prints.filter((p) => p.user).map((p) => toPublicPrint(p, req.user)) });
 }
 
+async function getAlbumStory(req, res) {
+  res.json({ story: await albumStory(await albums.getAlbum(req.params.id)) });
+}
+
+async function getArtist(req, res) {
+  const artist = await artists.getArtist(req.params.id);
+  const theirs = { albumId: { $in: artist.albums.map((album) => album.albumId) }, ...Print.open() };
+  const [counts, prints] = await Promise.all([
+    Print.aggregate([{ $match: theirs }, { $group: { _id: "$albumId", count: { $sum: 1 }, average: { $avg: "$art.rating" } } }]),
+    Print.find(theirs).sort({ createdAt: -1 }).limit(12).populate("user", "username handle"),
+  ]);
+  const heard = new Map(counts.map((entry) => [entry._id, entry]));
+  res.json({
+    artist: { artistId: artist.artistId, name: artist.name, genre: artist.genre, appleUrl: artist.appleUrl, palette: artist.palette },
+    albums: artist.albums.map((album) => ({
+      albumId: album.albumId,
+      name: album.name,
+      artworkUrl: album.artworkUrl,
+      releaseDate: album.releaseDate,
+      printCount: heard.get(album.albumId)?.count || 0,
+      averageRating: heard.has(album.albumId) ? Number(heard.get(album.albumId).average.toFixed(1)) : null,
+    })),
+    prints: prints.filter((p) => p.user).map((p) => toPublicPrint(p, req.user)),
+  });
+}
+
+async function getArtistStory(req, res) {
+  res.json({ story: await artistStory(await artists.getArtist(req.params.id)) });
+}
+
+/** Albums that show new people what MusicART does. */
+async function getFeatured(req, res) {
+  const picks = await featuredAlbums();
+  res.set("Cache-Control", "public, max-age=300, s-maxage=600").json({
+    albums: picks.map((album) => ({
+      albumId: album.albumId,
+      name: album.name,
+      artistName: album.artistName,
+      artworkUrl: album.artworkUrl,
+      palette: album.palette,
+      bands: bandsOf(album),
+    })),
+  });
+}
+
 async function getAlbumPreview(req, res) {
   const album = await albums.getAlbum(req.params.id);
   const art = {
@@ -68,4 +117,4 @@ function bandsOf(album) {
   return album.tracks.map((track) => Math.round(track.durationMs / 1000) || 180);
 }
 
-module.exports = { searchAlbums, getAlbum, getAlbumPrints, getAlbumPreview };
+module.exports = { searchAlbums, getAlbum, getAlbumStory, getAlbumPrints, getAlbumPreview, getArtist, getArtistStory, getFeatured };

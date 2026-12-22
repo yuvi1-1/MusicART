@@ -22,6 +22,7 @@ it("describes galleries and albums, and escapes what people type", async () => {
   expect(gallery.text).not.toContain("<script>");
   expect(gallery.text).toContain("$&amp; $1");
   expect((await t.api.get("/album/1003")).text).toContain("Concrete Summer by Dry Dock");
+  expect((await t.api.get("/artist/9000")).text).toContain("<title>The Late Locals on MusicART</title>");
 });
 
 it("still sends the site for missing things and unknown pages", async () => {

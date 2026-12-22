@@ -4,6 +4,10 @@ const itunes = require("./itunes");
 const { paletteFromCover, standInPalette, PALETTE_VERSION } = require("./palette");
 const { HttpError } = require("../middleware/errors");
 
+// Raise this when we start saving something new about albums, and old copies
+// are fetched again the next time someone opens them.
+const DETAILS_VERSION = 2;
+
 const searches = new Cache(500, 60 * 60 * 1000);
 // Albums being fetched right now, so ten people opening a new album at the
 // same moment cause one request to Apple, not ten.
@@ -36,7 +40,7 @@ async function fetchAlbum(albumId, options) {
 
   return Album.findOneAndUpdate(
     { albumId },
-    { $set: { ...album, ...(await readPalette(album)) } },
+    { $set: { ...album, ...(await readPalette(album)), detailsVersion: DETAILS_VERSION } },
     { upsert: true, returnDocument: "after" }
   );
 }
@@ -46,6 +50,14 @@ async function getAlbum(albumId, options) {
   if (!/^\d{1,15}$/.test(albumId)) throw new HttpError(404, "Album not found");
 
   const saved = await Album.findOne({ albumId });
+  if (saved && saved.detailsVersion !== DETAILS_VERSION) {
+    try {
+      return await fetchAlbum(albumId, options);
+    } catch {
+      // The copy we have is still good. Try again next time.
+      return saved;
+    }
+  }
   if (saved) {
     const upToDate = saved.paletteFromCover && saved.paletteVersion === PALETTE_VERSION;
     if (!upToDate && saved.artworkUrl) {
@@ -74,7 +86,7 @@ async function searchAlbums(term) {
   } catch (error) {
     const words = new RegExp(term.replace(/[.*+?^${}()|[\]\\]/g, "\\$&"), "i");
     const albums = await Album.find({ $or: [{ name: words }, { artistName: words }] })
-      .select("-_id albumId name artistName artworkUrl genre releaseDate albumUrl")
+      .select("-_id albumId name artistName artistId artworkUrl genre releaseDate albumUrl")
       .limit(24)
       .lean();
     if (albums.length) return { albums, limited: true };

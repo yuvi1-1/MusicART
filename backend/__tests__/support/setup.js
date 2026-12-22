@@ -2,8 +2,10 @@ const mongoose = require("mongoose");
 const request = require("supertest");
 const { MongoMemoryServer } = require("mongodb-memory-server-core");
 const { startFakeItunes } = require("./fakeItunes");
+const { startFakeWiki } = require("./fakeWiki");
 
 process.env.JWT_SECRET = "test-secret";
+process.env.FEATURED_ALBUMS = "1003,1001,1002,1004,1005,1006,404";
 
 /** Starts a throwaway database, the stand-in music search and the app. */
 function useApp(options) {
@@ -14,6 +16,8 @@ function useApp(options) {
     await mongoose.connect(ctx.mongo.getUri());
     ctx.itunes = await startFakeItunes();
     process.env.ITUNES_API_URL = ctx.itunes.url;
+    ctx.wiki = await startFakeWiki();
+    process.env.WIKI_API_URL = ctx.wiki.url;
     ctx.app = require("../../app")(options);
     ctx.api = request(ctx.app);
     await Promise.all(Object.values(mongoose.models).map((model) => model.init()));
@@ -23,6 +27,8 @@ function useApp(options) {
     await Promise.all(Object.values(mongoose.connection.collections).map((c) => c.deleteMany({})));
     ctx.itunes.state.fail = 0;
     ctx.itunes.state.calls.length = 0;
+    ctx.wiki.state.fail = false;
+    ctx.wiki.state.calls.length = 0;
     require("../../services/itunes").resetLimit();
     require("../../services/albums").clearSearches();
   });
@@ -31,6 +37,7 @@ function useApp(options) {
     await mongoose.disconnect();
     await ctx.mongo?.stop();
     await new Promise((done) => ctx.itunes.server.close(done));
+    await new Promise((done) => ctx.wiki.server.close(done));
   });
 
   ctx.signUp = async (username = "yuvi") => {

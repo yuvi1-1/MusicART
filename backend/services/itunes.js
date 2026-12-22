@@ -43,6 +43,7 @@ function toAlbum(item) {
     albumId: String(item.collectionId),
     name: item.collectionName,
     artistName: item.artistName,
+    artistId: item.artistId ? String(item.artistId) : "",
     artworkUrl: item.artworkUrl100?.replace("100x100", "600x600") || "",
     genre: item.primaryGenreName || "",
     releaseDate: item.releaseDate,
@@ -52,7 +53,11 @@ function toAlbum(item) {
 
 /** The album a song is on. On a compilation the song's artist is not the album's. */
 const albumOfSong = (song) =>
-  toAlbum({ ...song, artistName: song.collectionArtistName || song.artistName });
+  toAlbum({
+    ...song,
+    artistName: song.collectionArtistName || song.artistName,
+    artistId: song.collectionArtistName ? song.collectionArtistId : song.artistId,
+  });
 
 /**
  * Apple's album search leaves out some well-known albums, even when you type
@@ -92,4 +97,21 @@ async function lookupAlbum(albumId, options) {
   return { ...toAlbum(album), tracks };
 }
 
-module.exports = { searchAlbums, lookupAlbum, BusyError, resetLimit: () => (recentCalls.length = 0) };
+/** An artist and everything of theirs that Apple sells, or null. */
+async function lookupArtist(artistId) {
+  const results = await call("/lookup", { id: artistId, entity: "album", limit: 200 });
+  const artist = results.find((item) => item.wrapperType === "artist");
+  if (!artist) return null;
+  return {
+    name: artist.artistName,
+    genre: artist.primaryGenreName || "",
+    appleUrl: artist.artistLinkUrl || "",
+    albums: results
+      // Apple adds albums the artist only appears on.
+      .filter((item) => item.wrapperType === "collection" && item.collectionName && String(item.artistId) === artistId)
+      .map(toAlbum)
+      .map(({ albumId, name, artworkUrl, releaseDate }) => ({ albumId, name, artworkUrl, releaseDate })),
+  };
+}
+
+module.exports = { searchAlbums, lookupAlbum, lookupArtist, BusyError, resetLimit: () => (recentCalls.length = 0) };

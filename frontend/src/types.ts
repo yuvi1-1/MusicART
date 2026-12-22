@@ -6,6 +6,7 @@ export interface AlbumSummary {
   albumId: string;
   name: string;
   artistName: string;
+  artistId?: string;
   artworkUrl: string;
   genre: string;
   releaseDate?: string;
@@ -22,6 +23,61 @@ export interface Track {
 export interface Album extends AlbumSummary {
   tracks: Track[];
   palette: string[];
+}
+
+/** What Wikipedia and Wikidata say about an album or artist. */
+export interface Story {
+  /** Paragraphs from Wikipedia, or none if there is no article. */
+  text: string[];
+  source: { title: string; url: string } | null;
+  facts: { label: string; value: string }[];
+}
+
+export interface AlbumStory extends Story {
+  /** Many soundtracks have no article of their own, but the film does. */
+  kind: "album" | "film";
+  spotifyId: string | null;
+  youtubeId: string | null;
+}
+
+export interface Photo {
+  url: string;
+  width: number;
+  height: number;
+  credit: string;
+  license: string;
+  licenseUrl: string | null;
+  page: string;
+}
+
+export interface ArtistStory extends Story {
+  photo: Photo | null;
+  website: string | null;
+}
+
+export interface ArtistAlbum {
+  albumId: string;
+  name: string;
+  artworkUrl: string;
+  releaseDate?: string;
+  printCount: number;
+  averageRating: number | null;
+}
+
+export interface ArtistDetails {
+  artist: { artistId: string; name: string; genre: string; appleUrl: string; palette: string[] };
+  /** Newest first. */
+  albums: ArtistAlbum[];
+  prints: Print[];
+}
+
+export interface FeaturedAlbum {
+  albumId: string;
+  name: string;
+  artistName: string;
+  artworkUrl: string;
+  palette: string[];
+  bands: number[];
 }
 
 export interface Print {

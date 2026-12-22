@@ -6,6 +6,13 @@ import { useApi } from "../lib/api";
 import { useTitle } from "../lib/words";
 import type { AlbumSummary, FoundPerson } from "../types";
 
+const plain = (text: string) => text.toLowerCase().normalize("NFKD").replace(/[^\p{L}\p{N}]/gu, "");
+
+/** The artist someone typed, if the albums found are theirs. */
+function artistNamed(term: string, albums: AlbumSummary[]) {
+  return albums.find((album) => album.artistId && plain(album.artistName) === plain(term));
+}
+
 function SearchPage() {
   const [params] = useSearchParams();
   const term = params.get("q")?.trim() ?? "";
@@ -13,6 +20,7 @@ function SearchPage() {
     term ? `/music/search?q=${encodeURIComponent(term)}` : null
   );
   const people = useApi<{ people: FoundPerson[] }>(term ? `/people?q=${encodeURIComponent(term)}` : null);
+  const artist = data && artistNamed(term, data.albums);
   useTitle(term ? `“${term}”` : "Search");
 
   return (
@@ -35,6 +43,12 @@ function SearchPage() {
         <Notice title={`Nothing found for “${term}”`}>
           <p>Check the spelling, or try the artist’s name.</p>
         </Notice>
+      )}
+      {artist && (
+        <Link className="found-artist" to={`/artist/${artist.artistId}`}>
+          <b>{artist.artistName}</b>
+          <span>Their story, and every album</span>
+        </Link>
       )}
       {data && data.albums.length > 0 && (
         <ul className="albums">

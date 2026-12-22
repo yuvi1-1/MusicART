@@ -1,10 +1,12 @@
 import { useEffect } from "react";
 import { BrowserRouter, Navigate, Route, Routes, useLocation, useParams } from "react-router-dom";
 import CrashScreen from "./components/CrashScreen";
+import PlayerBar from "./components/PlayerBar";
 import SiteFooter from "./components/SiteFooter";
 import SiteHeader from "./components/SiteHeader";
 import { useUser } from "./lib/session";
 import AlbumPage from "./pages/AlbumPage";
+import ArtistPage from "./pages/ArtistPage";
 import AuthPage from "./pages/AuthPage";
 import ClubPage from "./pages/ClubPage";
 import ClubsPage from "./pages/ClubsPage";
@@ -73,6 +75,7 @@ function App() {
             <Route path="/" element={<HomePage />} />
             <Route path="/search" element={<SearchPage />} />
             <Route path="/album/:id" element={<AlbumPage />} />
+            <Route path="/artist/:id" element={<ArtistPage />} />
             <Route path="/album/:id/new" element={<ComposePage />} />
             <Route path="/p/:id" element={<PrintPage />} />
             <Route path="/p/:id/edit" element={<ComposePage />} />
@@ -96,6 +99,7 @@ function App() {
         </CrashScreen>
       </main>
       <SiteFooter />
+      <PlayerBar />
     </BrowserRouter>
   );
 }

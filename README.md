@@ -17,9 +17,15 @@
 
 ![Making a print](docs/compose.jpg)
 
+![Playing a song on its print](docs/play.jpg)
+
 ## Features
 
 - **Try it first**: visitors can make prints before creating an account, and keep them afterwards
+- **Prints you can play**: press a band to hear that song's preview, and the band fills with colour and moves with the sound
+- **Whole albums in your own app**: Spotify, YouTube Music, Apple Music, JioSaavn or Amazon Music, or played on the page
+- **The story of every album and artist**, from Wikipedia and Wikidata, set like the notes inside a record sleeve
+- **Pages in the cover's colours**: opening an album is like stepping into its sleeve
 - **Galleries** at `/@name`, arranged by month, mood or colour, with five-star prints hung larger
 - **One album, many prints**: every album page shows how everyone heard it
 - **Sharing**: a story-size picture, and links that show the print when pasted into a chat
@@ -62,7 +68,11 @@ cd backend && npm test                             # API, print engine and migra
 cd frontend && npm run lint && npm run build
 ```
 
-Tests use a throwaway MongoDB and a stand-in for Apple's music search, so they need no accounts. To try the whole app with invented albums, run `node __tests__/support/fakeItunes.js` and start the backend with `ITUNES_API_URL=http://localhost:5099`, then search for "all".
+Tests use a throwaway MongoDB and stand-ins for Apple's music search and Wikipedia, so they need no accounts and no internet. To try the whole app with invented albums, run `node __tests__/support/fakeItunes.js` and `node __tests__/support/fakeWiki.js`, start the backend with the settings below, then search for "all".
+
+```bash
+ITUNES_API_URL=http://localhost:5099 WIKI_API_URL=http://localhost:5098 FEATURED_ALBUMS=1001,1003,1007 npm run dev
+```
 
 ## How it is built
 
@@ -72,12 +82,17 @@ Tests use a throwaway MongoDB and a stand-in for Apple's music search, so they n
 | Backend | Node.js, Express 5, Mongoose |
 | Database | MongoDB |
 | Print engine | Plain JavaScript and canvas, no libraries |
-| Music data | iTunes Search API |
+| Music data and previews | iTunes Search API |
+| Stories and facts | Wikipedia, Wikidata and Wikimedia Commons |
 
 ```
 shared/print-engine.mjs   Draws a print. Used by the website and the server.
 backend/
   services/albums.js      Fetches each album once, then keeps our own copy
+  services/artists.js     An artist and all their albums, one copy of each
+  services/wiki.js        Asks Wikipedia and Wikidata
+  services/stories.js     Reads the story of an album or artist once, then keeps it
+  services/featured.js    The records on the front page
   services/palette.js     Takes five colours from a cover
   services/previewImage.js  Draws the picture shown for shared links
   services/clubs.js       Decides when a club's prints are revealed
@@ -89,10 +104,16 @@ backend/
 frontend/src/
   components/PrintCanvas.tsx  One print on the page
   components/MoodPrint.tsx    The print you can drag to set the mood
+  components/PlayablePrint.tsx  The print you can press to hear
+  lib/player.ts               Plays previews and reads their sound wave
+  lib/room.ts                 Turns a page the colours of a record
+  lib/apps.ts                 Links to each music app
   pages/  lib/
 ```
 
 Apple allows about 20 searches a minute for the whole server. Albums and searches are saved so most visits need none of them, and when the limit is reached, search falls back to albums already saved.
+
+Apple lets previews play only beside a link to the music and the words "provided courtesy of iTunes", so the player always shows both, and stops when you leave the pages about that music. Wikipedia's text is shown with a link to the article and its licence, and photos with their author and licence. An album's story is matched by its Apple Music number when Wikidata knows it. If not, the name, artist and year must all fit, and if they do not, no story is shown.
 
 ## API
 
@@ -105,6 +126,10 @@ Apple allows about 20 searches a minute for the whole server. Albums and searche
 | POST | `/api/auth/me/password`, `/api/auth/me/google`, `/api/auth/me/delete` | ✓ | Change your password; connect Google; delete your account |
 | GET | `/api/music/search?q=` | | Search albums |
 | GET | `/api/music/albums/:id` | | Album, songs, colours, average rating |
+| GET | `/api/music/albums/:id/story` | | What Wikipedia says about an album, and its Spotify and YouTube ids |
+| GET | `/api/music/artists/:id` | | Artist, albums and recent prints of them |
+| GET | `/api/music/artists/:id/story` | | What Wikipedia says about an artist, with a photo |
+| GET | `/api/music/featured` | | The records on the front page |
 | GET | `/api/music/albums/:id/prints` | | Everyone's prints of an album |
 | POST | `/api/prints` | ✓ | Log an album |
 | GET | `/api/prints/recent` | | Newest prints |

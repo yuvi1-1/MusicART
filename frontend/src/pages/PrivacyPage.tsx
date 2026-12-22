@@ -30,13 +30,21 @@ function PrivacyPage() {
         <h2>Where it is kept</h2>
         <p>
           The site runs on Vercel and the database on MongoDB Atlas, in Mumbai. Like most hosts, they briefly log visits, including IP
-          addresses, to keep the service running. Album covers load straight from Apple, so Apple can see that your browser asked for them.
+          addresses, to keep the service running. Album covers and song
+          previews load straight from Apple, and photos of artists from Wikimedia, so they can see that your browser asked for them.
         </p>
         <p>
           If you use Google to sign in, Google knows you signed in here, and tells us your name, email and an account number. We keep the email and
           the number. Google’s button only loads on the sign-up, log-in and settings pages.
         </p>
-        <p>Your browser remembers that you are signed in, and any prints you made before signing up. There are no advertising cookies.</p>
+        <p>
+          Players from Spotify, YouTube and Apple Music only load when you press their name on an album’s page. From then on, that company’s own
+          privacy rules cover what you do in its player.
+        </p>
+        <p>
+          Your browser remembers that you are signed in, any prints you made before signing up, and which music app you like to use. MusicART sets no
+          advertising cookies.
+        </p>
       </section>
       <section>
         <h2>Taking it back</h2>

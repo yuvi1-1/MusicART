@@ -7,6 +7,7 @@ import Sleeve from "../components/Sleeve";
 import { StarInput } from "../components/Stars";
 import { api, errorText, useApi } from "../lib/api";
 import { addDraft } from "../lib/drafts";
+import { useRoom } from "../lib/room";
 import { getToken, useUser } from "../lib/session";
 import { formFor, today, useTitle } from "../lib/words";
 import type { Album, Art, LogInput, Print } from "../types";
@@ -58,6 +59,8 @@ function Composer({ album, print, clubId }: { album: Album; print?: Print; clubI
       setSaving(false);
     }
   }
+
+  useRoom(art.palette);
 
   return (
     <form className="compose" onSubmit={hang}>

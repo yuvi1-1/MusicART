@@ -1,5 +1,6 @@
 import { useEffect, useRef } from "react";
 import { layoutPrint, paintPrint, type PrintLayout } from "../../../shared/print-engine.mjs";
+import { detailFor } from "../lib/litPrint";
 import type { Art, RingArt } from "../types";
 
 interface Props {
@@ -32,8 +33,7 @@ function PrintCanvas({ art, label, drawOn = false, quick = false }: Props) {
         element.width = width;
         element.height = Math.round(width * 1.25);
       }
-      // Small prints get fewer lines, because too many blur together.
-      const detail = quick ? 0.4 : cssWidth > 330 ? 1 : cssWidth > 180 ? 0.6 : 0.4;
+      const detail = quick ? 0.4 : detailFor(cssWidth);
       const ctx = element.getContext("2d")!;
       if (!layouts.has(detail)) layouts.set(detail, layoutPrint(art, detail));
       paintPrint(ctx, layouts.get(detail)!, { width, progress });

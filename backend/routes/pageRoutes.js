@@ -5,6 +5,7 @@ const Club = require("../models/Club");
 const User = require("../models/User");
 const Print = require("../models/Print");
 const albums = require("../services/albums");
+const artists = require("../services/artists");
 const { duetOf } = require("../services/duet");
 const { printsOf } = require("../services/year");
 
@@ -116,6 +117,16 @@ function pageRoutes(siteFolder) {
       title: `${album.name} by ${album.artistName}`,
       description: "See how everyone heard it, then make your own print.",
       image: `/api/music/albums/${album.albumId}/preview.png`,
+    };
+  }));
+
+  router.get("/artist/:id", page(async (req) => {
+    const artist = await artists.getArtist(req.params.id);
+    const first = artist.albums.find((album) => !/ - (Single|EP)$/i.test(album.name)) || artist.albums[0];
+    return {
+      title: `${artist.name} on MusicART`,
+      description: `The story of ${artist.name}, every album, and how people heard them.`,
+      image: first ? `/api/music/albums/${first.albumId}/preview.png` : undefined,
     };
   }));
 

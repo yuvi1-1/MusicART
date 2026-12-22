@@ -15,6 +15,30 @@ const ALBUMS = [
   { id: 1008, name: "One Long Song", artist: "Mirelle", genre: "Classical", year: 2016, colours: ["#c9dfe6", "#2a6f97", "#0f2e45", "#f4b8a6"], tracks: ["One Long Song:1412"] },
 ];
 
+// Every artist gets an id from their first album.
+const artistIdOf = (album) => 9000 + ALBUMS.findIndex((a) => a.artist === album.artist);
+
+/** A soft three-second tone, a different note for every song. */
+function clip(note) {
+  const rate = 8000;
+  const samples = rate * 3;
+  const wav = Buffer.alloc(44 + samples * 2);
+  wav.write("RIFF", 0);
+  wav.writeUInt32LE(36 + samples * 2, 4);
+  wav.write("WAVEfmt ", 8);
+  wav.writeUInt32LE(16, 16);
+  wav.writeUInt16LE(1, 20);
+  wav.writeUInt16LE(1, 22);
+  wav.writeUInt32LE(rate, 24);
+  wav.writeUInt32LE(rate * 2, 28);
+  wav.writeUInt16LE(2, 32);
+  wav.writeUInt16LE(16, 34);
+  wav.write("data", 36);
+  wav.writeUInt32LE(samples * 2, 40);
+  for (let i = 0; i < samples; i++) wav.writeInt16LE(Math.round(3000 * Math.sin((i / rate) * Math.PI * 2 * (220 + note * 30))), 44 + i * 2);
+  return wav;
+}
+
 function cover({ colours: [a, b, c, d] }) {
   const canvas = createCanvas(100, 100);
   const x = canvas.getContext("2d");
@@ -42,11 +66,17 @@ function startFakeItunes(port = 0) {
       return album ? res.end(cover(album)) : res.writeHead(404).end();
     }
 
+    if (url.pathname.startsWith("/clip/")) {
+      res.setHeader("Content-Type", "audio/wav");
+      res.setHeader("Access-Control-Allow-Origin", "*");
+      return res.end(clip(Number(url.pathname.split("/")[2])));
+    }
+
     state.calls.push(req.url);
     if (state.fail) return res.writeHead(state.fail).end();
 
     const collection = (a) => ({
-      wrapperType: "collection", collectionType: "Album", collectionId: a.id, collectionName: a.name, artistName: a.artist,
+      wrapperType: "collection", collectionType: "Album", collectionId: a.id, collectionName: a.name, artistName: a.artist, artistId: artistIdOf(a),
       artworkUrl100: `${base}/cover/${a.id}/100x100bb.jpg`, collectionViewUrl: `https://music.apple.com/us/album/${a.id}`,
       primaryGenreName: a.genre, releaseDate: `${a.year}-06-04T07:00:00Z`, trackCount: a.tracks.length,
     });
@@ -58,12 +88,21 @@ function startFakeItunes(port = 0) {
         url.searchParams.get("entity") === "song"
           ? found.flatMap((a) => a.tracks.map((t) => ({ ...collection(a), wrapperType: "track", kind: "song", trackName: t })))
           : found.filter((a) => !state.missing.includes(a.id)).map(collection);
+    } else if (url.searchParams.get("entity") === "album") {
+      const theirs = ALBUMS.filter((a) => String(artistIdOf(a)) === url.searchParams.get("id"));
+      if (theirs.length) {
+        const [{ artist, genre }] = theirs;
+        const id = artistIdOf(theirs[0]);
+        const extra = { ...collection(theirs[0]), collectionId: 1901, collectionName: `${theirs[0].name} (Deluxe Edition)`, releaseDate: "2025-01-01T00:00:00Z" };
+        const guest = { ...collection(theirs[0]), collectionId: 1902, collectionName: "Someone Else's Album", artistId: 1 };
+        results = [{ wrapperType: "artist", artistName: artist, artistId: id, primaryGenreName: genre, artistLinkUrl: "https://music.apple.com/us/artist/" + id }, extra, guest, ...theirs.map(collection)];
+      }
     } else {
       const album = ALBUMS.find((a) => String(a.id) === url.searchParams.get("id"));
       if (album) {
         const songs = album.tracks.map((t, i) => {
           const cut = t.lastIndexOf(":");
-          return { wrapperType: "track", kind: "song", trackId: album.id * 100 + i, trackName: t.slice(0, cut), trackNumber: i + 1, discNumber: 1, trackTimeMillis: Number(t.slice(cut + 1)) * 1000, previewUrl: "" };
+          return { wrapperType: "track", kind: "song", trackId: album.id * 100 + i, trackName: t.slice(0, cut), trackNumber: i + 1, discNumber: 1, trackTimeMillis: Number(t.slice(cut + 1)) * 1000, previewUrl: `${base}/clip/${i}` };
         });
         // Apple does not promise an order, so give them back to front.
         results = [collection(album), ...songs.reverse()];

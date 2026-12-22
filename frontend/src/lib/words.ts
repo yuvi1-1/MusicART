@@ -50,12 +50,32 @@ export function useTitle(title?: string) {
 
 /** Short titles spread out, long ones tighten up, like the spine of a record. */
 export function titleWidth(title: string) {
-  return title.length <= 14 ? "title-wide" : title.length <= 30 ? "" : "title-tight";
+  const width = title.length <= 14 ? "title-wide" : title.length <= 30 ? "" : "title-tight";
+  return /\p{M}/u.test(title.normalize("NFC")) ? `${width} title-tall` : width;
 }
 
 /** An album's name as people say it, without "(Original Motion Picture Soundtrack)". */
 export const shortName = (name: string) =>
   name.replace(/\s*[([][^)\]]*(soundtrack|deluxe|edition|remaster|expanded)[^)\]]*[)\]]/gi, "").replace(/ - (Single|EP)$/i, "") || name;
+
+/** Splits "Rockstar (Original Motion Picture Soundtrack)" into its name and the rest. */
+export function splitName(name: string): [string, string] {
+  const [, main, rest] = /^(.+?)\s*[([]([^()[\]]+)[)\]]$/.exec(name) ?? [];
+  if (main) return [main, rest];
+  const kind = / - (Single|EP)$/i.exec(name);
+  return kind ? [name.slice(0, kind.index), kind[1]] : [name, ""];
+}
+
+/**
+ * How big a title can be and still fit, in hundredths of the screen's width:
+ * the size it would like, and the most its longest word allows.
+ */
+export function titleSize(title: string): [number, number] {
+  const longest = Math.max(...title.split(/\s+/).map((word) => word.length), 4);
+  const lines = title.length <= 14 ? 1 : title.length <= 36 ? 2 : 3;
+  const most = 138 / longest;
+  return [Math.min(13, most, 150 / (title.length / lines + 1)), Math.min(26, most)];
+}
 
 /** "31 hours", for how much music a year held. */
 export function musicTime(seconds: number) {
