@@ -18,8 +18,10 @@ export interface MusicApp {
   artist: (name: string) => string;
 }
 
-const albumWords = (album: AlbumSummary) => encodeURIComponent(`${splitName(album.name)[0]} ${album.artistName}`);
-const songWords = (album: AlbumSummary, track: Track) => encodeURIComponent(`${splitName(track.name)[0]} ${album.artistName}`);
+// Film albums can credit a dozen artists, and searching for all of them finds nothing.
+const oneArtist = ({ artistName }: AlbumSummary) => (artistName.length > 40 ? artistName.split(/,|&/)[0].trim() : artistName);
+const albumWords = (album: AlbumSummary) => encodeURIComponent(`${splitName(album.name)[0]} ${oneArtist(album)}`);
+const songWords = (album: AlbumSummary, track: Track) => encodeURIComponent(`${splitName(track.name)[0]} ${oneArtist(album)}`);
 
 function appleSong(album: AlbumSummary, track: Track) {
   if (!album.albumUrl) return `https://music.apple.com/search?term=${songWords(album, track)}`;

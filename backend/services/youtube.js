@@ -17,7 +17,7 @@ const ENOUGH_SONGS = 0.6;
 
 // Raise this when the matching changes, and albums we could not find are looked
 // up again. Songs that were found stay.
-const MATCH_VERSION = 3;
+const MATCH_VERSION = 4;
 
 const OTHER_VERSIONS = /\b(cover|karaoke|reaction|remix|slowed|sped up|nightcore|8d|tutorial|lesson|live)\b/i;
 
@@ -113,6 +113,12 @@ async function videosIn(playlistId) {
   return items.map((item) => item.contentDetails.videoId);
 }
 
+/** Film albums can credit a dozen artists, and searching for all of them finds nothing. */
+function searchWords(album) {
+  const artist = album.artistName.length > 40 ? album.artistName.split(/,|&/)[0].trim() : album.artistName;
+  return `${spokenName(album.name).trim()} ${artist} full album`;
+}
+
 async function findVideos(album, knownPlaylist) {
   const enough = Math.max(1, Math.ceil(album.tracks.length * ENOUGH_SONGS));
   const seen = new Map();
@@ -126,8 +132,7 @@ async function findVideos(album, knownPlaylist) {
 
   if (knownPlaylist) await add(knownPlaylist);
   if (songs.length < enough) {
-    const words = `${spokenName(album.name)} ${album.artistName} full album`;
-    const results = await call("search", { part: "snippet", type: "playlist", q: words, maxResults: 25 });
+    const results = await call("search", { part: "snippet", type: "playlist", q: searchWords(album), maxResults: 25 });
     // YouTube mixes in other albums by the same artist, so start with playlists that name this one.
     const namesAlbum = ({ snippet }) => sounds(snippet.title).includes(sounds(spokenName(album.name)));
     results.sort((a, b) => namesAlbum(b) - namesAlbum(a));
@@ -167,4 +172,4 @@ async function albumOnYoutube(album, knownPlaylist) {
   return (await looking.get(album.albumId)).videos;
 }
 
-module.exports = { albumOnYoutube, matchSongs, isOn };
+module.exports = { albumOnYoutube, matchSongs, searchWords, isOn };

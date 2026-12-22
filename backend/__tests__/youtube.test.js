@@ -1,7 +1,7 @@
 const YoutubeAlbum = require("../models/YoutubeAlbum");
 const { startFakeYoutube } = require("./support/fakeYoutube");
 const { useApp } = require("./support/setup");
-const { matchSongs } = require("../services/youtube");
+const { matchSongs, searchWords } = require("../services/youtube");
 
 const t = useApp();
 let youtube;
@@ -96,4 +96,10 @@ it("matches real film songs through different spellings and lengths", () => {
   ].map(([title, channel, seconds], id) => ({ id, title, channel, seconds }));
   // Only "Tum Ko" is missing: the one with that name is a different song.
   expect(matchSongs(album, videos).map((video) => video?.id ?? null)).toEqual([3, 4, 5, 6, 7, null, 9, 10, 11, 12]);
+});
+
+it("searches for one artist when an album credits many", () => {
+  const artistName = "Manan Bhardwaj, Vishal Mishra, Pritam, Shreyas Puranik, Harshavardhan Rameshwar & Jaani";
+  expect(searchWords({ name: "ANIMAL (Deluxe Edition Album)", artistName })).toBe("ANIMAL Manan Bhardwaj full album");
+  expect(searchWords({ name: "IGOR", artistName: "Tyler, The Creator" })).toBe("IGOR Tyler, The Creator full album");
 });

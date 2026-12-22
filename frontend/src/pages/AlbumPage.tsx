@@ -11,7 +11,7 @@ import { Stars } from "../components/Stars";
 import { api, errorText, useApi } from "../lib/api";
 import { useRoom } from "../lib/room";
 import { useUser } from "../lib/session";
-import { plural, useTitle } from "../lib/words";
+import { plural, shortCredit, useTitle } from "../lib/words";
 import type { Album, AlbumStory, Art, Favorite, Print } from "../types";
 
 function SaveButton({ albumId }: { albumId: string }) {
@@ -80,7 +80,7 @@ function AlbumPage() {
         <BigTitle title={album.name} />
         <img src={album.artworkUrl} alt={`Cover of ${album.name}`} width="600" height="600" />
         <div className="record-words">
-          <p className="album-artist">{album.artistId ? <Link to={`/artist/${album.artistId}`}>{album.artistName}</Link> : album.artistName}</p>
+          <p className="album-artist">{album.artistId ? <Link to={`/artist/${album.artistId}`}>{shortCredit(album.artistName)}</Link> : shortCredit(album.artistName)}</p>
           <p>
             {album.genre}
             {album.releaseDate && `, ${new Date(album.releaseDate).getUTCFullYear()}`}
@@ -114,6 +114,12 @@ function AlbumPage() {
       {about.error && <PartFailed message={about.error.message} onRetry={about.reload} />}
       {story && (story.text.length > 0 || story.facts.length > 0) && (
         <SleeveNotes title={story.kind === "film" ? "The film" : "The story"} story={story} />
+      )}
+
+      {about.data && !story?.text.length && album.artistId && (
+        <p>
+          Wikipedia has no page for this album. <Link to={`/artist/${album.artistId}`}>Read about the artist</Link>
+        </p>
       )}
 
       <div className="neutral">

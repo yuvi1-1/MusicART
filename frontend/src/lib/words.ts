@@ -58,6 +58,12 @@ export function titleWidth(title: string) {
 export const shortName = (name: string) =>
   name.replace(/\s*[([][^)\]]*(soundtrack|deluxe|edition|remaster|expanded)[^)\]]*[)\]]/gi, "").replace(/ - (Single|EP)$/i, "") || name;
 
+/** "Manan Bhardwaj, Vishal Mishra, Pritam and 10 more", when an album credits a crowd. */
+export function shortCredit(artistName: string) {
+  const names = artistName.split(/, | & /);
+  return names.length > 4 ? `${names.slice(0, 3).join(", ")} and ${names.length - 3} more` : artistName;
+}
+
 /** Splits "Rockstar (Original Motion Picture Soundtrack)" into its name and the rest. */
 export function splitName(name: string): [string, string] {
   const kind = / - (Single|EP)$/i.exec(name);
