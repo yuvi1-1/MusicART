@@ -114,6 +114,7 @@ function GalleryPage({ handle }: { handle: string }) {
         {isOwner && (
           <div className="actions">
             <button type="button" className="button" onClick={copyLink}>Copy gallery link</button>
+            <Link to="/saved">Saved albums</Link>
             <button type="button" className="link" onClick={() => { setSession(null); navigate("/"); }}>Log out</button>
             <span className="hint" role="status">{copied}</span>
           </div>

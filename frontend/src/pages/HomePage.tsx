@@ -1,4 +1,5 @@
 import { useState } from "react";
+import { Link } from "react-router-dom";
 import MoodPrint from "../components/MoodPrint";
 import PrintCanvas from "../components/PrintCanvas";
 import PrintWall from "../components/PrintWall";
@@ -7,7 +8,7 @@ import { useApi } from "../lib/api";
 import { FORM_SAMPLES, HERO } from "../lib/samples";
 import { useUser } from "../lib/session";
 import { FORMS, formFor, useTitle } from "../lib/words";
-import type { Print } from "../types";
+import type { ClubSummary, Print } from "../types";
 
 function Welcome() {
   const [art, setArt] = useState(HERO.art);
@@ -62,6 +63,28 @@ function HowToRead() {
   );
 }
 
+/** What the person's clubs are waiting for, or how to start one. */
+function ClubNews() {
+  const { data } = useApi<{ clubs: ClubSummary[] }>("/clubs");
+  if (!data) return null;
+  if (data.clubs.length === 0) {
+    return (
+      <p>
+        Hear one album a week with friends, and see each other’s prints when everyone is done. <Link to="/clubs">Start a club</Link>
+      </p>
+    );
+  }
+  return (
+    <ul className="club-news">
+      {data.clubs.filter((club) => club.round?.isOpen && !club.iAmDone).map((club) => (
+        <li key={club.id}>
+          <Link to={`/club/${club.id}`}>{club.name}</Link> is hearing {club.round!.albumName}, and waiting for your print.
+        </li>
+      ))}
+    </ul>
+  );
+}
+
 function HomePage() {
   const user = useUser();
   const { data } = useApi<{ prints: Print[] }>("/prints/recent");
@@ -73,6 +96,7 @@ function HomePage() {
         <section className="again">
           <h1>What did you hear today?</h1>
           <SearchForm large />
+          <ClubNews />
         </section>
       ) : (
         <Welcome />

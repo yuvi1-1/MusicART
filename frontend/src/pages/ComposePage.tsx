@@ -1,5 +1,5 @@
 import { useMemo, useState, type FormEvent } from "react";
-import { Link, useNavigate, useParams } from "react-router-dom";
+import { Link, Navigate, useNavigate, useParams, useSearchParams } from "react-router-dom";
 import ColourBar from "../components/ColourBar";
 import MoodPrint from "../components/MoodPrint";
 import { LoadFailed, Loading, Notice } from "../components/Notice";
@@ -13,7 +13,7 @@ import type { Album, Art, LogInput, Print } from "../types";
 
 const newSeed = () => Math.floor(Math.random() * 65536);
 
-function Composer({ album, print }: { album: Album; print?: Print }) {
+function Composer({ album, print, clubId }: { album: Album; print?: Print; clubId?: string }) {
   const navigate = useNavigate();
   const user = useUser();
   const [log, setLog] = useState<LogInput>(() => ({
@@ -26,6 +26,7 @@ function Composer({ album, print }: { album: Album; print?: Print }) {
     listenedOn: print?.listenedOn.slice(0, 10) ?? today(),
     note: print?.note ?? "",
     noteVisibility: print?.noteVisibility ?? "everyone",
+    clubId,
   }));
   const [saving, setSaving] = useState(false);
   const [problem, setProblem] = useState("");
@@ -51,7 +52,7 @@ function Composer({ album, print }: { album: Album; print?: Print }) {
         return navigate("/start");
       }
       const saved = await api<{ print: Print }>(print ? `/prints/${print.id}` : "/prints", { method: print ? "PUT" : "POST", body: log });
-      navigate(`/p/${saved.print.id}`, { state: { fresh: true } });
+      navigate(clubId ? `/club/${clubId}` : `/p/${saved.print.id}`, { state: { fresh: true } });
     } catch (error) {
       setProblem(errorText(error));
       setSaving(false);
@@ -107,6 +108,7 @@ function Composer({ album, print }: { album: Album; print?: Print }) {
 
         <div className="compose-save">
           <button className="button button-main" disabled={saving}>{saving ? "Hanging" : print ? "Save changes" : "Hang this print"}</button>
+          {clubId && <p className="hint">Your club sees it when everyone is done.</p>}
           {!user && <p className="hint">You can keep it with a free account afterwards.</p>}
           {problem && <p className="problem" role="alert">{problem}</p>}
         </div>
@@ -118,11 +120,16 @@ function Composer({ album, print }: { album: Album; print?: Print }) {
 /** Used for new prints (/album/:id/new) and for changing one (/p/:id/edit). */
 function ComposePage() {
   const { id } = useParams();
+  const clubId = useSearchParams()[0].get("club") ?? undefined;
   const editing = window.location.pathname.startsWith("/p/");
   const existing = useApi<{ print: Print }>(editing ? `/prints/${id}` : null);
   const albumId = editing ? existing.data?.print.albumId : id;
   const album = useApi<{ album: Album }>(albumId ? `/music/albums/${albumId}` : null);
+  const user = useUser();
   useTitle(album.data ? `Print ${album.data.album.name}` : undefined);
+
+  // A club print needs a member, so it cannot start as a draft.
+  if (clubId && !user) return <Navigate to={`/login?next=${encodeURIComponent(`/album/${id}/new?club=${clubId}`)}`} replace />;
 
   const failed = existing.error ? existing : album.error ? album : null;
   if (failed) return <LoadFailed message={failed.error!.message} onRetry={failed.reload} />;
@@ -133,7 +140,7 @@ function ComposePage() {
   if (!album.data.album.tracks.length) {
     return <Notice title="This album has no track list, so it cannot be drawn"><Link className="button" to="/search">Search for another</Link></Notice>;
   }
-  return <Composer key={id} album={album.data.album} print={existing.data?.print} />;
+  return <Composer key={id} album={album.data.album} print={existing.data?.print} clubId={clubId} />;
 }
 
 export default ComposePage;

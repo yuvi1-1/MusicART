@@ -52,3 +52,12 @@ export function useTitle(title?: string) {
 export function titleWidth(title: string) {
   return title.length <= 14 ? "title-wide" : title.length <= 30 ? "" : "title-tight";
 }
+
+/** "4 days left", for the end of a club's week. */
+export function timeLeft(iso: string) {
+  const hours = (new Date(iso).getTime() - Date.now()) / 3600000;
+  if (hours <= 0) return "Time is up";
+  if (hours < 1) return "Less than an hour left";
+  if (hours < 36) return `${plural(Math.round(hours), "hour")} left`;
+  return `${plural(Math.round(hours / 24), "day")} left`;
+}

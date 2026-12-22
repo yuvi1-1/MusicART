@@ -5,9 +5,12 @@ import SiteHeader from "./components/SiteHeader";
 import { useUser } from "./lib/session";
 import AlbumPage from "./pages/AlbumPage";
 import AuthPage from "./pages/AuthPage";
+import ClubPage from "./pages/ClubPage";
+import ClubsPage from "./pages/ClubsPage";
 import ComposePage from "./pages/ComposePage";
 import GalleryPage from "./pages/GalleryPage";
 import HomePage from "./pages/HomePage";
+import JoinPage from "./pages/JoinPage";
 import NotFoundPage from "./pages/NotFoundPage";
 import PrintPage from "./pages/PrintPage";
 import SavedPage from "./pages/SavedPage";
@@ -50,6 +53,9 @@ function App() {
             <Route path="/album/:id/new" element={<ComposePage />} />
             <Route path="/p/:id" element={<PrintPage />} />
             <Route path="/p/:id/edit" element={<ComposePage />} />
+            <Route path="/clubs" element={<ClubsPage />} />
+            <Route path="/club/:id" element={<ClubPage />} />
+            <Route path="/join/:code" element={<JoinPage />} />
             <Route path="/start" element={<StartPage />} />
             <Route path="/saved" element={<SavedPage />} />
             <Route path="/login" element={<AuthPage key="login" mode="login" />} />

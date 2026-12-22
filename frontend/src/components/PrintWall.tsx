@@ -28,6 +28,7 @@ function PrintWall({ prints, caption, feature = false }: Props) {
                   {caption === "album" && print.artistName}
                   {caption === "person" && shortDate(print.listenedOn)}
                 </span>
+                {print.isSealed && <em>Hidden until your club finishes</em>}
                 {big && print.note && <q>{print.note}</q>}
               </span>
             </Link>

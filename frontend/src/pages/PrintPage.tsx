@@ -105,6 +105,7 @@ function PrintPage() {
           {print.favouriteTrackName && <p>Favourite song: {print.favouriteTrackName}</p>}
           {print.note && <blockquote>{print.note}</blockquote>}
           {print.note && print.noteVisibility === "me" && <p className="hint">Only you can read this note.</p>}
+          {print.isSealed && <p className="hint">Hidden from everyone else until your club finishes this album.</p>}
           <Actions print={print} />
         </div>
       </article>

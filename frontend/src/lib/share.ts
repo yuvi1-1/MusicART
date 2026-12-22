@@ -96,3 +96,21 @@ export async function sharePrint(print: Print): Promise<"shared" | "saved" | "ca
   setTimeout(() => URL.revokeObjectURL(url), 10000);
   return "saved";
 }
+
+/** Opens the phone's share sheet for a link, or copies it where there is none. */
+export async function shareLink(text: string, url: string): Promise<string> {
+  if (matchMedia("(pointer: coarse)").matches && navigator.share) {
+    try {
+      await navigator.share({ text, url });
+      return "";
+    } catch (error) {
+      if (error instanceof DOMException && error.name === "AbortError") return "";
+    }
+  }
+  try {
+    await navigator.clipboard.writeText(`${text} ${url}`);
+    return "Copied. Paste it in your group chat.";
+  } catch {
+    return `Copy this link: ${url}`;
+  }
+}

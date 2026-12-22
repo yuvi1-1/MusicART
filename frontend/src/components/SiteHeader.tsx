@@ -17,8 +17,9 @@ function SiteHeader() {
         {pathname !== "/search" && <Link to="/search" className="only-small">Search</Link>}
         {user ? (
           <>
-            <Link to="/saved">Saved</Link>
-            <Link to={`/@${user.handle}`}>Your gallery</Link>
+            <Link to="/clubs">Clubs</Link>
+            <Link to="/saved" className="only-large">Saved</Link>
+            <Link to={`/@${user.handle}`}><span className="only-large">Your </span>gallery</Link>
           </>
         ) : (
           <>
