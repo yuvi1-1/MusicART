@@ -92,6 +92,7 @@ backend/
   services/artists.js     An artist and all their albums, one copy of each
   services/wiki.js        Asks Wikipedia and Wikidata
   services/stories.js     Reads the story of an album or artist once, then keeps it
+  services/youtube.js     Finds an album's songs on YouTube, and checks each one
   services/featured.js    The records on the front page
   services/palette.js     Takes five colours from a cover
   services/previewImage.js  Draws the picture shown for shared links
@@ -115,6 +116,8 @@ Apple allows about 20 searches a minute for the whole server. Albums and searche
 
 Apple lets previews play only beside a link to the music and the words "provided courtesy of iTunes", so the player always shows both, and stops when you leave the pages about that music. Wikipedia's text is shown with a link to the article and its licence, and photos with their author and licence. An album's story is matched by its Apple Music number when Wikidata knows it. If not, the name, artist and year must all fit, and if they do not, no story is shown.
 
+A free YouTube key allows 100 searches a day, so an album is only looked up when someone presses YouTube on its page. Each song must match by name and length. YouTube lets apps keep these answers for 30 days at most, so the database deletes them after 29, and albums people still play are checked again without a search.
+
 ## API
 
 | Method | Route | Signed in | Purpose |
@@ -127,6 +130,7 @@ Apple lets previews play only beside a link to the music and the words "provided
 | GET | `/api/music/search?q=` | | Search albums |
 | GET | `/api/music/albums/:id` | | Album, songs, colours, average rating |
 | GET | `/api/music/albums/:id/story` | | What Wikipedia says about an album, and its Spotify and YouTube ids |
+| GET | `/api/music/albums/:id/youtube` | | One YouTube video for each song |
 | GET | `/api/music/artists/:id` | | Artist, albums and recent prints of them |
 | GET | `/api/music/artists/:id/story` | | What Wikipedia says about an artist, with a photo |
 | GET | `/api/music/featured` | | The records on the front page |
@@ -157,7 +161,7 @@ Prints, galleries, albums, years and duets also have a `/preview.png`. Signed-in
 
 ## Hosting
 
-**Vercel** (free): import this repository and add MongoDB Atlas from the project's Storage tab. That sets `MONGODB_URI`, and nothing else is needed. To offer "Continue with Google", which also lets people back in after a forgotten password, set `GOOGLE_CLIENT_ID`. [`vercel.json`](vercel.json) holds the rest: pages come from the CDN, and `api/index.js` answers the API and shared links.
+**Vercel** (free): import this repository and add MongoDB Atlas from the project's Storage tab. That sets `MONGODB_URI`, and nothing else is needed. To find whole albums on YouTube, set `YOUTUBE_API_KEY`. To offer "Continue with Google", which also lets people back in after a forgotten password, set `GOOGLE_CLIENT_ID`. [`vercel.json`](vercel.json) holds the rest: pages come from the CDN, and `api/index.js` answers the API and shared links.
 
 **Anywhere with Docker**: the image runs the website and the API together, so it needs one service and one MongoDB database. Set `MONGO_URI` and `PUBLIC_URL`, and `TRUST_PROXY=1` behind a proxy. See [`backend/.env.example`](backend/.env.example).
 

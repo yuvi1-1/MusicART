@@ -42,6 +42,11 @@ function PrivacyPage() {
           privacy rules cover what you do in its player.
         </p>
         <p>
+          MusicART uses YouTube API Services to find an album’s songs on YouTube. It sends YouTube the names of the album and artist, and nothing about
+          you. By using the YouTube player you agree to <a href="https://www.youtube.com/t/terms">YouTube’s Terms of Service</a>, and{" "}
+          <a href="https://policies.google.com/privacy">Google’s Privacy Policy</a> covers what Google collects.
+        </p>
+        <p>
           Your browser remembers that you are signed in, any prints you made before signing up, and which music app you like to use. MusicART sets no
           advertising cookies.
         </p>

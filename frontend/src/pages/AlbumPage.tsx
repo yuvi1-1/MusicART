@@ -56,7 +56,7 @@ const plainArt = (album: Album): Art => ({
 
 function AlbumPage() {
   const { id } = useParams();
-  const { data, error, loading, reload } = useApi<{ album: Album; printCount: number; averageRating: number | null }>(`/music/albums/${id}`);
+  const { data, error, loading, reload } = useApi<{ album: Album; printCount: number; averageRating: number | null; hasYoutube: boolean }>(`/music/albums/${id}`);
   const wall = useApi<{ prints: Print[] }>(data ? `/music/albums/${id}/prints` : null);
   const about = useApi<{ story: AlbumStory | null }>(data ? `/music/albums/${id}/story` : null);
   const album = data?.album;
@@ -105,7 +105,7 @@ function AlbumPage() {
           <div className="record-songs">
             <Sleeve album={album} />
             <AppLinks label="Hear it in your app" linkTo={(app) => app.album(album, story ?? undefined)} />
-            <FullAlbum album={album} ids={story ?? {}} />
+            <FullAlbum album={album} ids={story ?? {}} hasYoutube={data.hasYoutube} />
           </div>
         </section>
       )}

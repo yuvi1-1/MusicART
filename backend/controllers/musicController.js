@@ -2,6 +2,7 @@ const Print = require("../models/Print");
 const albums = require("../services/albums");
 const artists = require("../services/artists");
 const { albumStory, artistStory } = require("../services/stories");
+const youtube = require("../services/youtube");
 const { featuredAlbums } = require("../services/featured");
 const { previewImage } = require("../services/previewImage");
 const { toPublicPrint } = require("./printController");
@@ -40,6 +41,7 @@ async function getAlbum(req, res) {
     album: toPublicAlbum(album),
     printCount: stats?.count || 0,
     averageRating: stats ? Number(stats.average.toFixed(1)) : null,
+    hasYoutube: youtube.isOn(),
   });
 }
 
@@ -54,6 +56,12 @@ async function getAlbumPrints(req, res) {
 
 async function getAlbumStory(req, res) {
   res.json({ story: await albumStory(await albums.getAlbum(req.params.id)) });
+}
+
+/** One YouTube video per song, or none if the album is not there. */
+async function getAlbumYoutube(req, res) {
+  const album = await albums.getAlbum(req.params.id);
+  res.json({ videos: await youtube.albumOnYoutube(album, album.story?.youtubeId) });
 }
 
 async function getArtist(req, res) {
@@ -117,4 +125,4 @@ function bandsOf(album) {
   return album.tracks.map((track) => Math.round(track.durationMs / 1000) || 180);
 }
 
-module.exports = { searchAlbums, getAlbum, getAlbumStory, getAlbumPrints, getAlbumPreview, getArtist, getArtistStory, getFeatured };
+module.exports = { searchAlbums, getAlbum, getAlbumStory, getAlbumYoutube, getAlbumPrints, getAlbumPreview, getArtist, getArtistStory, getFeatured };
