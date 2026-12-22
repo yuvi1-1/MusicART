@@ -16,7 +16,7 @@ async function exportAccount(user) {
   ]);
   return {
     exportedAt: new Date(),
-    account: { name: user.username, email: user.email, bio: user.bio, joined: user.createdAt },
+    account: { name: user.username, email: user.email, bio: user.bio, joined: user.createdAt, usesGoogle: Boolean(user.googleId) },
     prints: prints.map((print) => ({
       album: print.albumName,
       artist: print.artistName,

@@ -27,10 +27,16 @@ const userSchema = new mongoose.Schema(
       trim: true,
     },
 
+    // Empty for people who only use Google.
     password: {
       type: String,
-      required: true,
-      minlength: 6,
+    },
+
+    // Google's permanent id for this person. Their email can change, this cannot.
+    googleId: {
+      type: String,
+      unique: true,
+      sparse: true,
     },
 
     bio: {
