@@ -1225,10 +1225,12 @@ main > section > h2 a {
   border-bottom: 1px solid var(--line);
 }
 
-/* Google draws its own button. Hold its space so the form does not jump. */
+/* Google draws its own button, and for a moment a stand-in above it. Showing
+   exactly one button's height hides the second and stops the form jumping. */
 .google {
   width: 100%;
-  min-height: 44px;
+  height: 44px;
+  overflow: hidden;
 }
 
 .help {
