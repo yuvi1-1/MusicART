@@ -1,24 +1,42 @@
 // Lowercase words without accents, so "Beyoncé" and "beyonce" match.
-const wordsOf = (text) =>
-  text
-    .normalize("NFD")
-    .replace(/\p{Script=Latin}\p{M}+/gu, (letter) => letter[0])
-    .normalize("NFC")
-    .toLowerCase()
-    .replace(/['’]/g, "")
-    .match(/[\p{L}\p{M}\p{N}]+/gu) || [];
+// Initials become one word, so "A.R. Rahman", "a r rahman" and "ar rahman" match.
+function wordsOf(text) {
+  const words =
+    text
+      .normalize("NFD")
+      .replace(/\p{Script=Latin}\p{M}+/gu, (letter) => letter[0])
+      .normalize("NFC")
+      .toLowerCase()
+      .replace(/['’]/g, "")
+      .match(/[\p{L}\p{M}\p{N}]+/gu) || [];
+
+  const joined = [];
+  let inInitials = false;
+  for (const word of words) {
+    const isInitial = /^[a-z]$/.test(word);
+    if (isInitial && inInitials) joined[joined.length - 1] += word;
+    else joined.push(word);
+    inInitials = isInitial;
+  }
+  return joined;
+}
 
 const isSingle = (name) => / - Single$/i.test(name);
 const isEp = (name) => / - EP$/i.test(name);
 const isSubset = (some, all) => some.length > 0 && some.every((word) => all.has(word));
 
-function score(album, search) {
-  const name = wordsOf(album.name.replace(/ - (Single|EP)$/i, ""));
-  const artist = wordsOf(album.artistName || "");
+// The name as people say it: "Rockstar", not "Rockstar (Original Motion Picture Soundtrack)".
+const spokenName = (name) =>
+  name
+    .replace(/ - (Single|EP)$/i, "")
+    .replace(/[([][^)\]]*(soundtrack|deluxe|edition|remaster|expanded)[^)\]]*[)\]]/gi, "");
 
-  let points = 0;
-  if (isSubset([...search], new Set([...name, ...artist]))) points += 4;
-  if (isSubset(name, search)) points += 2;
+function score(album, search) {
+  const artist = wordsOf(album.artistName || "");
+  const all = new Set([...wordsOf(album.name), ...artist]);
+
+  let points = (4 * [...search].filter((word) => all.has(word)).length) / (search.size || 1);
+  if (isSubset(wordsOf(spokenName(album.name)), search)) points += 2;
   if (isSubset(artist, search)) points += 1;
   if (isSingle(album.name)) points -= 2;
   if (isEp(album.name)) points -= 1;

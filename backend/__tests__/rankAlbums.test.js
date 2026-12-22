@@ -13,8 +13,8 @@ it("puts the album you named ahead of remixes and other albums", () => {
   expect(names("low tide harbour lights", albums, fromSongs)).toEqual([
     "Low Tide",
     "Low Tide B-Sides & Remixes - EP",
-    "Harbour Lights Low Tide (House Remix) - Single",
     "Slow Boat",
+    "Harbour Lights Low Tide (House Remix) - Single",
   ]);
 });
 
@@ -38,4 +38,15 @@ it("lists an album once and keeps its best place", () => {
 it("ignores accents, capitals and apostrophes, and reads Hindi names", () => {
   expect(names("cafe dont", [album("1", "Other", "Nobody"), album("2", "Don’t", "CAFÉ")])[0]).toBe("Don’t");
   expect(names("रात की रेल", [album("1", "दिन", "क"), album("2", "रात की रेल", "ख")])[0]).toBe("रात की रेल");
+});
+
+it("matches initials however they are typed, and film names without the soundtrack label", () => {
+  const films = [
+    album("1", "Monsoon (Original Motion Picture Soundtrack)", "K.J. Varma"),
+    album("2", "Night Train (Original Motion Picture Soundtrack)", "K. J. Varma"),
+    album("3", "Best of K.J. Varma", "K.J. Varma"),
+  ];
+  for (const term of ["night train kj varma", "Night Train K.J. Varma", "k j varma night train"]) {
+    expect(names(term, films)[0]).toBe("Night Train (Original Motion Picture Soundtrack)");
+  }
 });
