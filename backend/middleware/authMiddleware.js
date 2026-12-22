@@ -1,31 +1,32 @@
 const jwt = require("jsonwebtoken");
 const User = require("../models/User");
+const { HttpError } = require("./errors");
 
-async function protect(req, res, next) {
+async function findUser(req) {
+  const header = req.headers.authorization || "";
+  if (!header.startsWith("Bearer ")) return null;
+
   try {
-    const authHeader = req.headers.authorization;
-
-    if (!authHeader || !authHeader.startsWith("Bearer ")) {
-      return res.status(401).json({ message: "Not authorized, no token" });
-    }
-
-    const token = authHeader.split(" ")[1];
-
-    const decoded = jwt.verify(token, process.env.JWT_SECRET);
-
-    const user = await User.findById(decoded.id).select("-password");
-
-    if (!user) {
-      return res.status(401).json({ message: "User not found" });
-    }
-
-    req.user = user;
-
-    next();
+    const { id } = jwt.verify(header.slice(7), process.env.JWT_SECRET);
+    return await User.findById(id).select("-password");
   } catch (error) {
-    console.error("Auth middleware error:", error.message);
-    res.status(401).json({ message: "Not authorized, token failed" });
+    // Expired or tampered tokens count as signed out. Database errors do not.
+    if (error instanceof jwt.JsonWebTokenError) return null;
+    throw error;
   }
 }
 
-module.exports = protect;
+/** The route needs a signed-in user. */
+async function protect(req, res, next) {
+  req.user = await findUser(req);
+  if (!req.user) throw new HttpError(401, "Log in to continue");
+  next();
+}
+
+/** The route works for everyone, but shows owners a little more. */
+async function maybeUser(req, res, next) {
+  req.user = await findUser(req);
+  next();
+}
+
+module.exports = { protect, maybeUser };

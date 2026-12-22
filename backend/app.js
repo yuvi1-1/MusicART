@@ -1,26 +1,43 @@
+const fs = require("fs");
+const path = require("path");
 const express = require("express");
 const cors = require("cors");
-require("dotenv").config();
+require("dotenv").config({ quiet: true });
 
 const musicRoutes = require("./routes/musicRoutes");
 const authRoutes = require("./routes/authRoutes");
-const reviewRoutes = require("./routes/reviewRoutes");
+const printRoutes = require("./routes/printRoutes");
+const galleryRoutes = require("./routes/galleryRoutes");
 const favoriteRoutes = require("./routes/favoriteRoutes");
-const diaryRoutes = require("./routes/diaryRoutes");
+const pageRoutes = require("./routes/pageRoutes");
+const { notFound, handleErrors } = require("./middleware/errors");
 
-const app = express();
+function createApp({ siteFolder = path.join(__dirname, "../frontend/dist") } = {}) {
+  const app = express();
 
-app.use(cors());
-app.use(express.json());
+  // Behind a host's proxy, this makes rate limits count real visitors.
+  if (process.env.TRUST_PROXY) app.set("trust proxy", Number(process.env.TRUST_PROXY));
 
-app.get("/", (req, res) => {
-  res.send("MusicART backend is running");
-});
+  app.use(cors());
+  app.use(express.json({ limit: "20kb" }));
 
-app.use("/api/music", musicRoutes);
-app.use("/api/auth", authRoutes);
-app.use("/api/reviews", reviewRoutes);
-app.use("/api/favorites", favoriteRoutes);
-app.use("/api/diary", diaryRoutes);
+  app.use("/api/music", musicRoutes);
+  app.use("/api/auth", authRoutes);
+  app.use("/api/prints", printRoutes);
+  app.use("/api/galleries", galleryRoutes);
+  app.use("/api/favorites", favoriteRoutes);
+  app.use("/api", notFound);
 
-module.exports = app;
+  // In production one server runs everything. In development Vite serves the site.
+  if (fs.existsSync(path.join(siteFolder, "index.html"))) {
+    app.use(pageRoutes(siteFolder));
+  } else {
+    app.get("/", (req, res) => res.send("MusicART backend is running"));
+  }
+
+  app.use(notFound);
+  app.use(handleErrors);
+  return app;
+}
+
+module.exports = createApp;

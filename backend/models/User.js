@@ -2,12 +2,21 @@ const mongoose = require("mongoose");
 
 const userSchema = new mongoose.Schema(
   {
+    // The name as the person typed it.
     username: {
       type: String,
       required: true,
       trim: true,
       minlength: 3,
       maxlength: 30,
+    },
+
+    // Lowercase version used in links like /@name, so it must be unique.
+    handle: {
+      type: String,
+      required: true,
+      unique: true,
+      lowercase: true,
     },
 
     email: {
@@ -27,7 +36,8 @@ const userSchema = new mongoose.Schema(
     bio: {
       type: String,
       default: "",
-      maxlength: 200,
+      trim: true,
+      maxlength: [200, "Keep your bio under 200 characters"],
     },
 
     avatarUrl: {
