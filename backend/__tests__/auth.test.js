@@ -1,87 +1,73 @@
-const request = require("supertest");
 const bcrypt = require("bcryptjs");
-const jwt = require("jsonwebtoken");
-
-jest.mock("../models/User");
+const { useApp } = require("./support/setup");
 const User = require("../models/User");
-const app = require("../app");
 
-process.env.JWT_SECRET = "test-secret";
+const t = useApp();
+const register = (body) => t.api.post("/api/auth/register").send({ username: "Yuvi", email: "Y@X.com", password: "secret123", ...body });
 
-beforeAll(() => jest.spyOn(console, "error").mockImplementation(() => {}));
-afterEach(() => jest.resetAllMocks());
-
-const fakeUser = { _id: "u1", username: "yuvi", email: "y@x.com", bio: "", avatarUrl: "" };
-
-describe("POST /api/auth/register", () => {
-  it("rejects missing fields", async () => {
-    const res = await request(app).post("/api/auth/register").send({ email: "y@x.com" });
-    expect(res.status).toBe(400);
-  });
-
-  it("rejects short passwords", async () => {
-    const res = await request(app)
-      .post("/api/auth/register")
-      .send({ username: "yuvi", email: "y@x.com", password: "123" });
-    expect(res.status).toBe(400);
-    expect(res.body.message).toMatch(/6 characters/);
-  });
-
-  it("rejects an existing email", async () => {
-    User.findOne.mockResolvedValue(fakeUser);
-    const res = await request(app)
-      .post("/api/auth/register")
-      .send({ username: "yuvi", email: "y@x.com", password: "secret123" });
-    expect(res.status).toBe(400);
-    expect(res.body.message).toBe("User already exists");
-  });
-
-  it("creates a user with a hashed password and returns a token", async () => {
-    User.findOne.mockResolvedValue(null);
-    User.create.mockImplementation(async (data) => ({ ...fakeUser, ...data }));
-    const res = await request(app)
-      .post("/api/auth/register")
-      .send({ username: "yuvi", email: "y@x.com", password: "secret123" });
+describe("register", () => {
+  it("creates an account with a hashed password and a lowercase handle", async () => {
+    const res = await register();
     expect(res.status).toBe(201);
-    expect(jwt.verify(res.body.token, "test-secret").id).toBe("u1");
-    const saved = User.create.mock.calls[0][0];
-    expect(saved.password).not.toBe("secret123");
-    expect(await bcrypt.compare("secret123", saved.password)).toBe(true);
+    expect(res.body.user).toMatchObject({ username: "Yuvi", handle: "yuvi", email: "y@x.com" });
     expect(res.body.user).not.toHaveProperty("password");
+    const saved = await User.findOne();
+    expect(await bcrypt.compare("secret123", saved.password)).toBe(true);
   });
-});
 
-describe("POST /api/auth/login", () => {
-  it("rejects a wrong password", async () => {
-    User.findOne.mockResolvedValue({ ...fakeUser, password: await bcrypt.hash("right-pass", 4) });
-    const res = await request(app).post("/api/auth/login").send({ email: "y@x.com", password: "wrong-pass" });
+  it.each([
+    [{ email: "" }, /Fill in/],
+    [{ password: "123" }, /6 characters/],
+    [{ username: "no spaces" }, /letters, numbers/],
+    [{ email: "nope" }, /email/],
+    [{ email: { $gt: "" } }, /Fill in/],
+  ])("rejects %j", async (body, message) => {
+    const res = await register(body);
     expect(res.status).toBe(400);
+    expect(res.body.message).toMatch(message);
   });
 
-  it("returns a token for valid credentials", async () => {
-    User.findOne.mockResolvedValue({ ...fakeUser, password: await bcrypt.hash("right-pass", 4) });
-    const res = await request(app).post("/api/auth/login").send({ email: "y@x.com", password: "right-pass" });
-    expect(res.status).toBe(200);
-    expect(res.body.token).toBeDefined();
+  it("treats names that differ only in capitals as the same name", async () => {
+    await register();
+    const res = await register({ username: "YUVI", email: "other@x.com" });
+    expect(res.status).toBe(409);
+    expect(res.body.message).toMatch(/name is taken/);
+  });
+
+  it("lets only one of two simultaneous sign-ups have a name", async () => {
+    const both = await Promise.all([register({ email: "a@x.com" }), register({ email: "b@x.com" })]);
+    expect(both.map((r) => r.status).sort()).toEqual([201, 409]);
   });
 });
 
-describe("GET /api/auth/me (protected)", () => {
-  it("returns 401 without a token", async () => {
-    const res = await request(app).get("/api/auth/me");
-    expect(res.status).toBe(401);
-  });
-
-  it("returns 401 for an invalid token", async () => {
-    const res = await request(app).get("/api/auth/me").set("Authorization", "Bearer not-a-jwt");
-    expect(res.status).toBe(401);
-  });
-
-  it("returns the current user for a valid token", async () => {
-    User.findById.mockReturnValue({ select: jest.fn().mockResolvedValue(fakeUser) });
-    const token = jwt.sign({ id: "u1" }, "test-secret");
-    const res = await request(app).get("/api/auth/me").set("Authorization", `Bearer ${token}`);
+describe("log in", () => {
+  it("accepts the right password in any email capitals", async () => {
+    await register();
+    const res = await t.api.post("/api/auth/login").send({ email: "Y@x.COM", password: "secret123" });
     expect(res.status).toBe(200);
-    expect(res.body.user.username).toBe("yuvi");
+    expect(res.body.token).toBeTruthy();
   });
+
+  it("rejects a wrong password and query tricks", async () => {
+    await register();
+    for (const body of [{ email: "y@x.com", password: "wrong" }, { email: { $gt: "" }, password: "secret123" }]) {
+      expect((await t.api.post("/api/auth/login").send(body)).status).toBe(400);
+    }
+  });
+
+  it("slows down repeated attempts", async () => {
+    process.env.TEST_LIMITS = "1";
+    const codes = [];
+    for (let i = 0; i < 21; i++) codes.push((await t.api.post("/api/auth/login").send({ email: "y@x.com", password: "x" })).status);
+    delete process.env.TEST_LIMITS;
+    expect(codes[19]).toBe(400);
+    expect(codes[20]).toBe(429);
+  });
+});
+
+it("updates the bio, and needs a valid token", async () => {
+  const user = await t.signUp();
+  const res = await t.api.patch("/api/auth/me").set("Authorization", user.token).send({ bio: "Plays guitar" });
+  expect(res.body.user.bio).toBe("Plays guitar");
+  expect((await t.api.get("/api/auth/me").set("Authorization", "Bearer nonsense")).status).toBe(401);
 });

@@ -1,0 +1,47 @@
+const { createCanvas } = require("@napi-rs/canvas");
+const Cache = require("./cache");
+
+// The picture that appears when a MusicART link is pasted into a chat.
+const WIDTH = 1200;
+const HEIGHT = 630;
+const WALL = "#d3d6d8";
+
+const images = new Cache(200);
+
+/** One print fills the picture; several hang side by side on the wall. */
+async function previewImage(key, arts) {
+  const known = images.get(key);
+  if (known) return known;
+
+  // The engine is an ES module so the website can share it.
+  const { layoutPrint, paintPrint } = await import("../../shared/print-engine.mjs");
+  const canvas = createCanvas(WIDTH, HEIGHT);
+  const ctx = canvas.getContext("2d");
+  ctx.fillStyle = arts.length === 1 ? arts[0].palette[0] : WALL;
+  ctx.fillRect(0, 0, WIDTH, HEIGHT);
+
+  if (arts.length === 1) {
+    const width = (HEIGHT * 4) / 5;
+    paintPrint(ctx, layoutPrint(arts[0]), { x: (WIDTH - width) / 2, y: 0, width });
+  } else {
+    const perRow = arts.length > 5 ? 5 : arts.length;
+    const rows = arts.length >= 10 ? 2 : 1;
+    const shown = arts.slice(0, perRow * rows);
+    const gap = 24;
+    const width = Math.min((WIDTH - gap * (perRow + 1)) / perRow, (((HEIGHT - gap * (rows + 1)) / rows) * 4) / 5);
+    const height = (width * 5) / 4;
+    const left = (WIDTH - perRow * width - (perRow - 1) * gap) / 2;
+    const top = (HEIGHT - rows * height - (rows - 1) * gap) / 2;
+    shown.forEach((art, i) => {
+      const column = i % perRow;
+      const row = Math.floor(i / perRow);
+      paintPrint(ctx, layoutPrint(art, 0.6), { x: left + column * (width + gap), y: top + row * (height + gap), width });
+    });
+  }
+
+  const png = await canvas.encode("png");
+  images.set(key, png);
+  return png;
+}
+
+module.exports = { previewImage };

@@ -1,39 +1,52 @@
-const request = require("supertest");
+const { useApp } = require("./support/setup");
 
-jest.mock("axios");
-const axios = require("axios");
-const app = require("../app");
+const t = useApp();
 
 beforeAll(() => jest.spyOn(console, "error").mockImplementation(() => {}));
-afterEach(() => jest.resetAllMocks());
 
-describe("GET /api/music/search", () => {
-  it("maps iTunes results to album objects with 600px artwork", async () => {
-    axios.get.mockResolvedValue({
-      data: {
-        results: [
-          {
-            collectionId: 42,
-            collectionName: "DAMN.",
-            artistName: "Kendrick Lamar",
-            artworkUrl100: "https://img/100x100bb.jpg",
-            releaseDate: "2017-04-14",
-            trackCount: 14,
-            primaryGenreName: "Hip-Hop/Rap",
-            collectionViewUrl: "https://music.apple.com/42",
-          },
-        ],
-      },
-    });
-    const res = await request(app).get("/api/music/search?q=damn");
-    expect(res.status).toBe(200);
-    expect(res.body[0]).toMatchObject({ id: 42, name: "DAMN.", artworkUrl: "https://img/600x600bb.jpg" });
-    expect(axios.get.mock.calls[0][1].params.term).toBe("damn");
-  });
+it("finds albums and remembers the search", async () => {
+  const first = await t.api.get("/api/music/search?q=glass");
+  expect(first.body.albums).toHaveLength(1);
+  expect(first.body.albums[0]).toMatchObject({ albumId: "1002", name: "Glass Garden" });
+  await t.api.get("/api/music/search?q=GLASS");
+  expect(t.itunes.state.calls).toHaveLength(1);
+});
 
-  it("returns 500 when iTunes fails", async () => {
-    axios.get.mockRejectedValue(new Error("network down"));
-    const res = await request(app).get("/api/music/search?q=x");
-    expect(res.status).toBe(500);
-  });
+it("asks for something to search for", async () => {
+  expect((await t.api.get("/api/music/search?q=%20")).status).toBe(400);
+});
+
+it("returns an album by its id alone, with tracks in order and colours from the cover", async () => {
+  const res = await t.api.get("/api/music/albums/1001");
+  expect(res.status).toBe(200);
+  expect(res.body.album.name).toBe("Monsoon Radio");
+  expect(res.body.album.tracks.map((x) => x.name).slice(0, 2)).toEqual(["Static", "Platform 4"]);
+  expect(res.body.album.palette).toHaveLength(5);
+  res.body.album.palette.forEach((colour) => expect(colour).toMatch(/^#[0-9a-f]{6}$/));
+});
+
+it("fetches an album from Apple only once, even for simultaneous visitors", async () => {
+  await Promise.all([1, 2, 3, 4].map(() => t.api.get("/api/music/albums/1002")));
+  await t.api.get("/api/music/albums/1002");
+  expect(t.itunes.state.calls).toHaveLength(1);
+});
+
+it("says so when an album does not exist", async () => {
+  expect((await t.api.get("/api/music/albums/99")).status).toBe(404);
+  expect((await t.api.get("/api/music/albums/abc")).status).toBe(404);
+});
+
+it("falls back to saved albums when Apple limits us", async () => {
+  await t.api.get("/api/music/albums/1002");
+  t.itunes.state.fail = 403;
+  const known = await t.api.get("/api/music/search?q=garden");
+  expect(known.body).toMatchObject({ limited: true, albums: [{ albumId: "1002" }] });
+  const unknown = await t.api.get("/api/music/search?q=marigold");
+  expect(unknown.status).toBe(503);
+  expect(unknown.body.message).toMatch(/busy/);
+});
+
+it("stops before Apple's limit of 20 calls a minute", async () => {
+  for (let i = 0; i < 25; i++) await t.api.get(`/api/music/search?q=term${i}`);
+  expect(t.itunes.state.calls.length).toBeLessThan(20);
 });
