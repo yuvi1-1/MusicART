@@ -10,9 +10,9 @@ const names = (res) => res.body.people.map((p) => p.username);
 it("follows and unfollows, and counts both sides", async () => {
   const asha = await t.signUp("Asha");
   const ravi = await t.signUp("ravi");
-  expect((await follow(ravi, "asha")).body).toEqual({ followers: 1, following: 0, isFollowing: true, followsYou: false });
+  expect((await follow(ravi, "asha")).body).toEqual({ followers: 1, following: 0, isFollowing: true, followsYou: false, isBlocked: false });
   expect((await as(asha, "get", "/api/galleries/ravi")).body.follow).toEqual({
-    followers: 0, following: 1, isFollowing: false, followsYou: true,
+    followers: 0, following: 1, isFollowing: false, followsYou: true, isBlocked: false,
   });
   expect((await t.api.get("/api/galleries/asha")).body.follow).toMatchObject({ followers: 1, isFollowing: false });
 
