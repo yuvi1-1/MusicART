@@ -4,10 +4,12 @@ const express = require("express");
 const Club = require("../models/Club");
 const User = require("../models/User");
 const Print = require("../models/Print");
+const List = require("../models/List");
 const albums = require("../services/albums");
 const artists = require("../services/artists");
 const { duetOf } = require("../services/duet");
 const { printsOf } = require("../services/year");
+const { FOUR, publicFour } = require("../services/four");
 
 // Serves the built website. Chat apps do not run JavaScript, so the title and
 // picture of a shared link have to be in the HTML before it leaves the server.
@@ -69,10 +71,34 @@ function pageRoutes(siteFolder) {
   router.get("/@:handle", page(async (req) => {
     const owner = await User.findOne({ handle: req.params.handle.toLowerCase() });
     const count = owner && (await Print.countDocuments({ user: owner._id, ...Print.open() }));
-    return owner && {
+    if (!owner) return null;
+    const four = publicFour(owner);
+    const hasFour = four.length === FOUR;
+    return {
       title: `${owner.username}'s gallery on MusicART`,
-      description: owner.bio || `${count} ${count === 1 ? "print" : "prints"} from the albums ${owner.username} has been hearing.`,
-      image: count ? `/api/galleries/${owner.handle}/preview.png` : undefined,
+      description:
+        owner.bio ||
+        (hasFour
+          ? `Four favourites: ${four.map((pick) => pick.albumName).join(", ")}.`
+          : `${count} ${count === 1 ? "print" : "prints"} from the albums ${owner.username} has been hearing.`),
+      image: hasFour || count ? `/api/galleries/${owner.handle}/preview.png${hasFour ? `?v=${owner.updatedAt.getTime()}` : ""}` : undefined,
+    };
+  }));
+
+  router.get("/four", (req, res) =>
+    send(req, res, {
+      title: "Which four albums are you?",
+      description: "Pick four favourites and MusicART draws them as one picture to share. No account needed.",
+      image: "/api/music/featured/four.png",
+    })
+  );
+
+  router.get("/list/:id", page(async (req) => {
+    const list = await List.findById(req.params.id).populate("user", "username");
+    return list?.user && list.isPublic && {
+      title: `${list.title}, a list by ${list.user.username}`,
+      description: list.about || `${list.albums.length} ${list.albums.length === 1 ? "album" : "albums"} on MusicART.`,
+      image: list.albums.length ? `/api/lists/${list._id}/preview.png?v=${list.updatedAt.getTime()}` : undefined,
     };
   }));
 

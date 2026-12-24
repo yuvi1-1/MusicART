@@ -46,6 +46,20 @@ const userSchema = new mongoose.Schema(
       maxlength: [200, "Keep your bio under 200 characters"],
     },
 
+    // Four albums at the top of their gallery. See services/four.js
+    four: [
+      {
+        _id: false,
+        albumId: String,
+        albumName: String,
+        artistName: String,
+        art: { type: mongoose.Schema.Types.Mixed },
+      },
+    ],
+
+    // When they last opened their activity page.
+    seenActivityAt: { type: Date },
+
     // Goes up when the password changes, which signs out every other device.
     sessions: {
       type: Number,

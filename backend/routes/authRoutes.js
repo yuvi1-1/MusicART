@@ -7,6 +7,8 @@ const {
   loginUser,
   getCurrentUser,
   updateCurrentUser,
+  getFour,
+  updateFour,
   changePassword,
   downloadData,
   closeAccount,
@@ -22,6 +24,8 @@ router.get("/options", getSignInOptions);
 router.post("/google", authLimit, signInWithGoogle);
 router.get("/me", protect, getCurrentUser);
 router.patch("/me", protect, updateCurrentUser);
+router.get("/me/four", protect, getFour);
+router.put("/me/four", protect, updateFour);
 router.get("/me/data", protect, downloadData);
 router.post("/me/password", authLimit, protect, changePassword);
 router.post("/me/google", authLimit, protect, connectGoogle);

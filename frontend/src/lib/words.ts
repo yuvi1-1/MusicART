@@ -19,6 +19,16 @@ export const shortDate = (iso: string) =>
 export const monthOf = (iso: string) =>
   new Date(iso).toLocaleDateString(undefined, { month: "long", year: "numeric", timeZone: "UTC" });
 
+/** "3 hours ago", or the date once it is more than a week old. */
+export function ago(iso: string) {
+  const minutes = Math.floor((Date.now() - new Date(iso).getTime()) / 60000);
+  if (minutes < 1) return "just now";
+  if (minutes < 60) return `${plural(minutes, "minute")} ago`;
+  if (minutes < 1440) return `${plural(Math.floor(minutes / 60), "hour")} ago`;
+  if (minutes < 10080) return `${plural(Math.floor(minutes / 1440), "day")} ago`;
+  return new Date(iso).toLocaleDateString(undefined, { day: "numeric", month: "long", year: "numeric" });
+}
+
 /** Today where the person is, as 2026-12-22. */
 export function today() {
   const now = new Date();

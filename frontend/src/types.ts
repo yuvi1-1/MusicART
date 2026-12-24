@@ -95,6 +95,48 @@ export interface Print {
   /** Yours, and hidden from everyone else until your club finishes. */
   isSealed?: boolean;
   art: Art;
+  likes?: number;
+  comments?: number;
+  /** Whether you liked it. */
+  iLike?: boolean;
+}
+
+export interface Comment {
+  id: string;
+  user: { username: string; handle: string };
+  text: string;
+  at: string;
+  isMine: boolean;
+  canDelete: boolean;
+}
+
+export interface Activity {
+  id: string;
+  kind: "like" | "comment" | "reply" | "follow";
+  at: string;
+  person: { username: string; handle: string };
+  print?: { id: string; albumName: string; art: Art };
+  text?: string;
+}
+
+/** One of someone's four favourite albums. */
+export interface Pick {
+  albumId: string;
+  albumName: string;
+  artistName: string;
+  art: Art;
+}
+
+export interface AlbumList {
+  id: string;
+  title: string;
+  about: string;
+  isPublic: boolean;
+  isOwner: boolean;
+  user: { username: string; handle: string };
+  count: number;
+  /** All of them on the list's own page, the first few anywhere else. */
+  albums: { albumId: string; name: string; artistName: string; artworkUrl: string; palette: string[]; note: string }[];
 }
 
 /** What the composer sends to the server. */
@@ -138,6 +180,7 @@ export interface Connection {
   following: number;
   isFollowing: boolean;
   followsYou: boolean;
+  isBlocked: boolean;
 }
 
 export interface FoundPerson {

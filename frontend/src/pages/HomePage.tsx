@@ -1,16 +1,18 @@
 import { useMemo, useState, type ReactNode } from "react";
 import { Link } from "react-router-dom";
+import FourSheet from "../components/FourSheet";
 import MoodPrint from "../components/MoodPrint";
 import PeopleList from "../components/PeopleList";
 import PrintCanvas from "../components/PrintCanvas";
 import PrintWall from "../components/PrintWall";
 import SearchForm from "../components/SearchForm";
+import { ListCards } from "../components/Shelf";
 import { useApi } from "../lib/api";
 import { useRoom } from "../lib/room";
 import { DUET, FORM_SAMPLES, HERO, YEAR } from "../lib/samples";
 import { useUser } from "../lib/session";
 import { FORMS, formFor, useTitle, yearInReview } from "../lib/words";
-import type { Art, ClubSummary, FeaturedAlbum, FoundPerson, Print } from "../types";
+import type { AlbumList, Art, ClubSummary, FeaturedAlbum, FoundPerson, Print } from "../types";
 
 const DAY = Math.floor(Date.now() / 86_400_000);
 
@@ -29,8 +31,8 @@ function artFor(album?: FeaturedAlbum): Art {
 }
 
 /** The front page wears one record's colours. Picking another redraws it all. */
-function Front({ children }: { children: ReactNode }) {
-  const { albums, album, loading, pick } = useRecords();
+function Front({ records, children }: { records: ReturnType<typeof useRecords>; children: ReactNode }) {
+  const { albums, album, loading, pick } = records;
   const [mood, setMood] = useState({ energy: 0.72, light: 0.8 });
   const plain = useMemo(() => artFor(album), [album]);
   const art = useMemo(() => ({ ...plain, ...mood }), [plain, mood]);
@@ -74,6 +76,38 @@ function Front({ children }: { children: ReactNode }) {
           </ul>
         </div>
       )}
+    </section>
+  );
+}
+
+const FOUR_MOODS = [[0.2, 0.8], [0.8, 0.8], [0.85, 0.2], [0.2, 0.2]];
+
+/** The quickest thing to make here, and the one people pass on. */
+function FourInvite({ albums }: { albums: FeaturedAlbum[] }) {
+  const picks = useMemo(
+    () => albums.slice(0, 4).map((album, i) => ({
+      albumId: album.albumId, albumName: album.name, artistName: album.artistName,
+      art: { ...artFor(album), energy: FOUR_MOODS[i][0], light: FOUR_MOODS[i][1], favouriteTrack: null },
+    })),
+    [albums]
+  );
+  return (
+    <section className="invite">
+      <h2>Which four albums are you?</h2>
+      <p>Pick four favourites and get one picture to share. It takes a minute, and you do not need an account.</p>
+      <Link className="button button-main" to="/four">Pick your four</Link>
+      {picks.length === 4 && <FourSheet picks={picks} />}
+    </section>
+  );
+}
+
+function Lists() {
+  const { data } = useApi<{ lists: AlbumList[] }>("/lists/recent");
+  if (!data?.lists.length) return null;
+  return (
+    <section>
+      <h2>Lists people are making</h2>
+      <ListCards lists={data.lists} showOwner />
     </section>
   );
 }
@@ -184,11 +218,12 @@ function FreshPrints({ isSignedIn }: { isSignedIn: boolean }) {
 function HomePage() {
   const user = useUser();
   const year = yearInReview();
+  const records = useRecords();
   useTitle();
 
   return (
     <>
-      <Front>
+      <Front records={records}>
         {user ? (
           <>
             <h1>What did you hear today?</h1>
@@ -209,8 +244,10 @@ function HomePage() {
         )}
       </Front>
       <div className="neutral">
+        {!user && <FourInvite albums={records.albums} />}
         {user && <Suggestions key={user.handle} />}
         <FreshPrints key={user?.handle} isSignedIn={Boolean(user)} />
+        <Lists />
         {!user && <HowToRead />}
         {!user && <BiggerPrints />}
       </div>

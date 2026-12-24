@@ -14,6 +14,8 @@ function PrivacyPage() {
           <li>Every print, with its rating, mood, date and favourite song</li>
           <li>Notes you set to Everyone</li>
           <li>Who you follow and who follows you</li>
+          <li>Your four favourites, your comments, and lists you set to Everyone</li>
+          <li>How many people liked a print. Only its owner is told who.</li>
         </ul>
       </section>
       <section>
@@ -21,7 +23,8 @@ function PrivacyPage() {
         <ul>
           <li>Your email. It is only used to log in, and is never shown.</li>
           <li>Your password. It is stored scrambled, so nobody can read it, including us.</li>
-          <li>Notes you set to Only me, and albums you save for later</li>
+          <li>Notes and lists you set to Only me, and albums you save for later</li>
+          <li>Who you block, and which comments you report. The other person is not told.</li>
           <li>Club prints, until your club finishes the album. Only members can see a club.</li>
         </ul>
         <p>Private notes are hidden from other people, but they are not encrypted. Do not use them for secrets.</p>
@@ -47,7 +50,7 @@ function PrivacyPage() {
           <a href="https://policies.google.com/privacy">Google’s Privacy Policy</a> covers what Google collects.
         </p>
         <p>
-          Your browser remembers that you are signed in, any prints you made before signing up, and which music app you like to use. MusicART sets no
+          Your browser remembers that you are signed in, any prints or favourites you picked before signing up, and which music app you like to use. MusicART sets no
           advertising cookies.
         </p>
       </section>
@@ -55,7 +58,7 @@ function PrivacyPage() {
         <h2>Taking it back</h2>
         <p>
           <Link to="/settings">Settings</Link> lets you download everything or delete your account. Deleting is immediate and removes your prints,
-          notes, saved albums, follows and club places. Pictures other people have already saved or shared are out of our reach.
+          notes, lists, likes, comments, saved albums, follows and club places. Pictures other people have already saved or shared are out of our reach.
         </p>
       </section>
     </article>

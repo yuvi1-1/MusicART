@@ -22,6 +22,7 @@
 ## Features
 
 - **Try it first**: visitors can make prints before creating an account, and keep them afterwards
+- **Your four** at `/four`: pick four favourite albums and get one picture to share, with no account needed. They hang at the top of your gallery
 - **Prints you can play**: press a band to hear that song's preview, and the band fills with colour and moves with the sound
 - **Whole albums in your own app**: Spotify, YouTube Music, Apple Music, JioSaavn or Amazon Music, or played on the page
 - **The story of every album and artist**, from Wikipedia and Wikidata, set like the notes inside a record sleeve
@@ -34,6 +35,8 @@
 - **Your year in one print** at `/@name/2026`: every listen is a ring, from January at the centre to December at the edge
 - **Duets** at `/duet/name/name`: two people's taste in one print, with what they agree on, fight about and should play each other next
 - **Following**: new prints from people you follow, on your home page
+- **Likes and comments** on prints, with an activity page. Owners can delete comments on their prints, and anyone can report or block
+- **Lists** of albums, in your order and with your notes, shown as records on a shelf
 - **Saved albums** to hear later
 - **Your data is yours**: download all of it, or delete your account and everything in it
 - **On your phone**: add it to the home screen and it opens like an app

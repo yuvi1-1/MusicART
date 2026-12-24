@@ -52,3 +52,8 @@ export function paintPrint(
   layout: PrintLayout,
   options?: { x?: number; y?: number; width?: number; progress?: number }
 ): void;
+export function paintShelf(
+  ctx: CanvasRenderingContext2D,
+  palettes: string[][],
+  box: { x?: number; y?: number; width: number; height: number }
+): void;

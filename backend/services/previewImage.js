@@ -49,4 +49,34 @@ async function previewImage(key, arts) {
   return png;
 }
 
-module.exports = { previewImage };
+/** Four albums side by side, each on its own colour from edge to edge. */
+async function fourImage(key, arts) {
+  const known = images.get(key);
+  if (known) return known;
+  const { layoutPrint, paintPrint } = await import("../../shared/print-engine.mjs");
+  const canvas = createCanvas(WIDTH, HEIGHT);
+  const ctx = canvas.getContext("2d");
+  const width = WIDTH / arts.length;
+  arts.forEach((art, i) => {
+    ctx.fillStyle = art.palette[0];
+    ctx.fillRect(width * i, 0, width, HEIGHT);
+    paintPrint(ctx, layoutPrint(art, 0.7), { x: width * i, y: (HEIGHT - width * 1.25) / 2, width });
+  });
+  const png = await canvas.encode("png");
+  images.set(key, png);
+  return png;
+}
+
+/** A list, as records on a shelf. */
+async function shelfImage(key, palettes) {
+  const known = images.get(key);
+  if (known) return known;
+  const { paintShelf } = await import("../../shared/print-engine.mjs");
+  const canvas = createCanvas(WIDTH, HEIGHT);
+  paintShelf(canvas.getContext("2d"), palettes.slice(0, 24), { width: WIDTH, height: HEIGHT });
+  const png = await canvas.encode("png");
+  images.set(key, png);
+  return png;
+}
+
+module.exports = { previewImage, fourImage, shelfImage };

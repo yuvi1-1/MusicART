@@ -12,6 +12,8 @@ const favoriteRoutes = require("./routes/favoriteRoutes");
 const clubRoutes = require("./routes/clubRoutes");
 const peopleRoutes = require("./routes/peopleRoutes");
 const duetRoutes = require("./routes/duetRoutes");
+const listRoutes = require("./routes/listRoutes");
+const socialRoutes = require("./routes/socialRoutes");
 const pageRoutes = require("./routes/pageRoutes");
 const { notFound, handleErrors } = require("./middleware/errors");
 
@@ -23,7 +25,7 @@ function createApp({ siteFolder = path.join(__dirname, "../frontend/dist") } = {
   if (proxies) app.set("trust proxy", proxies);
 
   app.use(cors());
-  app.use(express.json({ limit: "20kb" }));
+  app.use(express.json({ limit: "100kb" }));
 
   app.use("/api/music", musicRoutes);
   app.use("/api/auth", authRoutes);
@@ -33,6 +35,8 @@ function createApp({ siteFolder = path.join(__dirname, "../frontend/dist") } = {
   app.use("/api/clubs", clubRoutes);
   app.use("/api/people", peopleRoutes);
   app.use("/api/duets", duetRoutes);
+  app.use("/api/lists", listRoutes);
+  app.use("/api", socialRoutes);
   app.use("/api", notFound);
 
   // In production one server runs everything. In development Vite serves the site.

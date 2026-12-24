@@ -2,6 +2,7 @@ const bcrypt = require("bcryptjs");
 const jwt = require("jsonwebtoken");
 const User = require("../models/User");
 const { exportAccount, deleteAccount } = require("../services/account");
+const { readFour, publicFour } = require("../services/four");
 const { readGoogleToken } = require("../services/google");
 const { HttpError } = require("../middleware/errors");
 
@@ -156,6 +157,17 @@ async function updateCurrentUser(req, res) {
   res.json({ user: ownDetails(req.user) });
 }
 
+async function getFour(req, res) {
+  res.json({ four: publicFour(req.user) });
+}
+
+/** Four albums that say who you are, for the top of your gallery. */
+async function updateFour(req, res) {
+  const four = await readFour(req.body?.four);
+  await User.updateOne({ _id: req.user._id }, { $set: { four } });
+  res.json({ four: publicFour({ four }) });
+}
+
 /**
  * Checks it is really them before something that cannot be undone: either
  * their password, or a Google sign-in from the last few minutes.
@@ -218,4 +230,6 @@ module.exports = {
   loginUser,
   getCurrentUser,
   updateCurrentUser,
+  getFour,
+  updateFour,
 };

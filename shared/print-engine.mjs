@@ -361,3 +361,32 @@ export function paintPrint(ctx, layout, { x = 0, y = 0, width = SHEET_WIDTH, pro
   }
   ctx.restore();
 }
+
+/**
+ * Paint albums as records standing on a shelf, seen from the side. Each spine
+ * is its cover's colours, with the title band at a height of its own.
+ */
+export function paintShelf(ctx, palettes, { x = 0, y = 0, width, height }) {
+  const count = palettes.length;
+  palettes.forEach(([paper, shade, main, accent], i) => {
+    // Whole pixels, so no gaps show between spines.
+    const left = Math.round(x + (width * i) / count);
+    const right = Math.round(x + (width * (i + 1)) / count);
+    const wide = right - left;
+    const at = seededRandom(parseInt(main.slice(1), 16) + i * 7);
+    const top = 0.12 + 0.42 * at();
+    const tall = 0.2 + 0.22 * at();
+    const bar = (colour, from, size) => {
+      ctx.fillStyle = colour;
+      ctx.fillRect(left, y + height * from, wide, height * size);
+    };
+    bar(paper, 0, 1);
+    bar(main, top, tall);
+    bar(accent, top + tall + 0.025, 0.035);
+    bar(shade, 0.9, 0.1);
+    if (i > 0) {
+      ctx.fillStyle = "rgba(0,0,0,0.28)";
+      ctx.fillRect(left, y, Math.max(1, Math.round(height / 320)), height);
+    }
+  });
+}

@@ -4,6 +4,7 @@ import GoogleButton from "../components/GoogleButton";
 import PrintCanvas from "../components/PrintCanvas";
 import { api, errorText, useApi } from "../lib/api";
 import { claimDrafts, useDrafts } from "../lib/drafts";
+import { claimFour } from "../lib/four";
 import { FORM_SAMPLES } from "../lib/samples";
 import { setSession } from "../lib/session";
 import { useTitle } from "../lib/words";
@@ -54,7 +55,7 @@ function AuthPage({ mode }: { mode: "login" | "register" }) {
 
   async function enter(session: Session) {
     setSession({ token: session.token, user: session.user });
-    const hung = await claimDrafts();
+    const [hung] = await Promise.all([claimDrafts(), claimFour()]);
     if (session.passwordTurnedOff) return navigate("/settings", { replace: true, state: { passwordTurnedOff: true } });
     navigate(hung ? (next ?? `/@${session.user.handle}`) : "/start", { replace: true });
   }

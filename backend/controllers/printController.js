@@ -4,10 +4,11 @@ const Follow = require("../models/Follow");
 const albums = require("../services/albums");
 const { latestRound, revealIfDone } = require("../services/clubs");
 const { connection } = require("../services/people");
+const { countsFor, removePrints } = require("../services/social");
+const { artOf, isMood, isSeed } = require("../services/art");
 const { previewImage } = require("../services/previewImage");
 const { HttpError } = require("../middleware/errors");
 
-const ENGINE_VERSION = 1;
 const DAY = 24 * 60 * 60 * 1000;
 
 /** What other people may see. Private notes only go to their owner. */
@@ -31,6 +32,13 @@ function toPublicPrint(print, viewer) {
   };
 }
 
+/** A wall of prints, with how many people liked and talked about each. */
+async function describePrints(prints, viewer) {
+  const shown = prints.filter((print) => print.user);
+  const counts = await countsFor(shown, viewer);
+  return shown.map((print) => ({ ...toPublicPrint(print, viewer), ...counts(print) }));
+}
+
 /** Checks what the person sent and combines it with the album's own details. */
 function readLog(body, album) {
   const { rating, energy, light, favouriteTrack = null, seed, listenedOn, note = "", noteVisibility = "everyone" } = body || {};
@@ -38,13 +46,11 @@ function readLog(body, album) {
   if (typeof rating !== "number" || rating < 0.5 || rating > 5 || !Number.isInteger(rating * 2)) {
     throw new HttpError(400, "Pick a rating from half a star to five stars");
   }
-  for (const value of [energy, light]) {
-    if (typeof value !== "number" || !(value >= 0 && value <= 1)) throw new HttpError(400, "Set the mood of this listen");
-  }
+  if (!isMood(energy) || !isMood(light)) throw new HttpError(400, "Set the mood of this listen");
   if (favouriteTrack !== null && !(Number.isInteger(favouriteTrack) && album.tracks[favouriteTrack])) {
     throw new HttpError(400, "Pick a favourite track from this album");
   }
-  if (!Number.isInteger(seed) || seed < 0 || seed > 2 ** 31) throw new HttpError(400, "Could not read that print. Try again.");
+  if (!isSeed(seed)) throw new HttpError(400, "Could not read that print. Try again.");
 
   const date = new Date(listenedOn);
   // Allow a day ahead, because somewhere it is already tomorrow.
@@ -62,16 +68,7 @@ function readLog(body, album) {
     listenedOn: date,
     note,
     noteVisibility,
-    art: {
-      engine: ENGINE_VERSION,
-      palette: album.palette,
-      bands: album.tracks.map((track) => Math.round(track.durationMs / 1000) || 180),
-      energy,
-      light,
-      rating,
-      favouriteTrack,
-      seed,
-    },
+    art: artOf(album, { energy, light, rating, favouriteTrack, seed }),
   };
 }
 
@@ -135,7 +132,7 @@ async function updatePrint(req, res) {
 
 async function deletePrint(req, res) {
   const print = await findOwnPrint(req);
-  await print.deleteOne();
+  await removePrints({ _id: print._id });
   res.json({ message: "Print deleted" });
 }
 
@@ -145,13 +142,14 @@ async function getPrint(req, res) {
   if (print.isSealed && !(req.user && print.user._id.equals(req.user._id))) {
     throw new HttpError(404, "This print is hidden until its club finishes the album");
   }
-  res.json({ print: toPublicPrint(print, req.user), follow: await connection(print.user, req.user) });
+  const [[described], follow] = await Promise.all([describePrints([print], req.user), connection(print.user, req.user)]);
+  res.json({ print: described, follow });
 }
 
 /** The newest prints by everyone, for the home page. */
 async function getRecentPrints(req, res) {
   const prints = await Print.find(Print.open()).sort({ createdAt: -1 }).limit(24).populate("user", "username handle");
-  res.json({ prints: prints.filter((p) => p.user).map((p) => toPublicPrint(p, req.user)) });
+  res.json({ prints: await describePrints(prints, req.user) });
 }
 
 /** The newest prints by people you follow. */
@@ -163,7 +161,7 @@ async function getFollowedPrints(req, res) {
     .populate("user", "username handle");
   res.json({
     following: following.length,
-    prints: prints.filter((p) => p.user).map((p) => toPublicPrint(p, req.user)),
+    prints: await describePrints(prints, req.user),
   });
 }
 
@@ -176,6 +174,7 @@ async function getPrintPreview(req, res) {
 
 module.exports = {
   toPublicPrint,
+  describePrints,
   createPrint,
   updatePrint,
   deletePrint,

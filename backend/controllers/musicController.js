@@ -4,8 +4,8 @@ const artists = require("../services/artists");
 const { albumStory, artistStory } = require("../services/stories");
 const youtube = require("../services/youtube");
 const { featuredAlbums } = require("../services/featured");
-const { previewImage } = require("../services/previewImage");
-const { toPublicPrint } = require("./printController");
+const { previewImage, fourImage } = require("../services/previewImage");
+const { describePrints } = require("./printController");
 const { HttpError } = require("../middleware/errors");
 
 async function searchAlbums(req, res) {
@@ -51,7 +51,7 @@ async function getAlbumPrints(req, res) {
     .sort({ createdAt: -1 })
     .limit(120)
     .populate("user", "username handle");
-  res.json({ prints: prints.filter((p) => p.user).map((p) => toPublicPrint(p, req.user)) });
+  res.json({ prints: await describePrints(prints, req.user) });
 }
 
 async function getAlbumStory(req, res) {
@@ -82,7 +82,7 @@ async function getArtist(req, res) {
       printCount: heard.get(album.albumId)?.count || 0,
       averageRating: heard.has(album.albumId) ? Number(heard.get(album.albumId).average.toFixed(1)) : null,
     })),
-    prints: prints.filter((p) => p.user).map((p) => toPublicPrint(p, req.user)),
+    prints: await describePrints(prints, req.user),
   });
 }
 
@@ -105,6 +105,18 @@ async function getFeatured(req, res) {
   });
 }
 
+/** What four albums look like together, for links to the page where you pick yours. */
+async function getSampleFour(req, res) {
+  const moods = [[0.2, 0.8], [0.8, 0.8], [0.85, 0.2], [0.2, 0.2]];
+  const picks = (await featuredAlbums()).slice(0, 4);
+  if (picks.length < 4) throw new HttpError(404, "Not ready yet");
+  const arts = picks.map((album, i) => ({
+    palette: album.palette, bands: bandsOf(album), energy: moods[i][0], light: moods[i][1], rating: 5, favouriteTrack: null, seed: Number(album.albumId) % 65536,
+  }));
+  const png = await fourImage(`four:${JSON.stringify(arts)}`, arts);
+  res.type("png").set("Cache-Control", "public, max-age=3600, s-maxage=86400").send(png);
+}
+
 async function getAlbumPreview(req, res) {
   const album = await albums.getAlbum(req.params.id);
   const art = {
@@ -125,4 +137,4 @@ function bandsOf(album) {
   return album.tracks.map((track) => Math.round(track.durationMs / 1000) || 180);
 }
 
-module.exports = { searchAlbums, getAlbum, getAlbumStory, getAlbumYoutube, getAlbumPrints, getAlbumPreview, getArtist, getArtistStory, getFeatured };
+module.exports = { searchAlbums, getAlbum, getAlbumStory, getAlbumYoutube, getAlbumPrints, getAlbumPreview, getArtist, getArtistStory, getFeatured, getSampleFour };

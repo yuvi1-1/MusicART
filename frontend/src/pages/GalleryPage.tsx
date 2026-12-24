@@ -1,18 +1,23 @@
 import { useMemo, useState, type FormEvent } from "react";
 import { Link } from "react-router-dom";
 import { formOf } from "../../../shared/print-engine.mjs";
+import BlockLink from "../components/BlockLink";
 import FollowButton from "../components/FollowButton";
+import FourSheet from "../components/FourSheet";
 import { LoadFailed, Loading, Notice } from "../components/Notice";
 import PrintWall from "../components/PrintWall";
+import { ListCards } from "../components/Shelf";
 import { api, errorText, useApi } from "../lib/api";
 import { updateUser, useUser } from "../lib/session";
 import { FORMS, monthOf, plural, useTitle } from "../lib/words";
-import type { Connection, Print, User } from "../types";
+import type { AlbumList, Connection, Pick, Print, User } from "../types";
 
 interface Gallery {
   owner: { username: string; handle: string; bio: string; joined: string };
   follow: Connection;
   years: { year: number; count: number }[];
+  four: Pick[];
+  lists: AlbumList[];
   prints: Print[];
 }
 
@@ -95,7 +100,7 @@ function GalleryPage({ handle }: { handle: string }) {
     return <LoadFailed message={error?.message ?? ""} onRetry={reload} />;
   }
 
-  const { owner, prints } = data;
+  const { owner, prints, four, lists } = data;
   const isOwner = user?.handle === owner.handle;
   const follow = changed ?? data.follow;
   // Owners see a year as soon as it starts. Others see it once there is something to see.
@@ -129,13 +134,13 @@ function GalleryPage({ handle }: { handle: string }) {
         )}
         {!isOwner && (
           <div className="actions">
-            <FollowButton
-              key={user?.handle}
+            {!follow.isBlocked && <FollowButton
+              key={`${user?.handle}${follow.isBlocked}`}
               person={owner}
               isFollowing={follow.isFollowing}
               followsYou={follow.followsYou}
               onChange={setChanged}
-            />
+            />}
             {prints.length > 0 && <Link className="button" to={user ? `/duet/${owner.handle}/${user.handle}` : `/duet/${owner.handle}`}>Duet</Link>}
           </div>
         )}
@@ -143,12 +148,36 @@ function GalleryPage({ handle }: { handle: string }) {
           <div className="actions">
             <button type="button" className="button" onClick={copyLink}>Copy gallery link</button>
             <Link className="button" to={`/duet/${owner.handle}`}>Make a duet</Link>
+            <Link to="/lists/new">Start a list</Link>
             <Link to="/saved">Saved albums</Link>
             <Link to="/settings">Settings</Link>
             <span className="hint" role="status">{copied}</span>
           </div>
         )}
       </section>
+
+      {four.length > 0 ? (
+        <section>
+          <h2>{owner.username}’s four</h2>
+          <FourSheet picks={four} />
+          <p className="below-wall"><Link to="/four">{isOwner ? "Change or share your four" : "Pick your own four"}</Link></p>
+        </section>
+      ) : (
+        isOwner && (
+          <section className="invite">
+            <h2>Which four albums are you?</h2>
+            <p>Pick four favourites for the top of your gallery, and get one picture to share.</p>
+            <Link className="button button-main" to="/four">Pick your four</Link>
+          </section>
+        )
+      )}
+
+      {lists.length > 0 && (
+        <section>
+          <h2>Lists</h2>
+          <ListCards lists={lists} />
+        </section>
+      )}
 
       {prints.length === 0 ? (
         <Notice title={isOwner ? "Your walls are empty" : "Nothing on the walls yet"}>
@@ -172,6 +201,7 @@ function GalleryPage({ handle }: { handle: string }) {
           ))}
         </>
       )}
+      {user && !isOwner && <BlockLink person={owner} isBlocked={follow.isBlocked} onChange={setChanged} />}
     </>
   );
 }

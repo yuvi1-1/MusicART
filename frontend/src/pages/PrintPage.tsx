@@ -1,7 +1,9 @@
 import { useState } from "react";
 import { Link, useLocation, useNavigate, useParams } from "react-router-dom";
 import ColourBar from "../components/ColourBar";
+import Comments from "../components/Comments";
 import FollowButton from "../components/FollowButton";
+import LikeButton from "../components/LikeButton";
 import { LoadFailed, Loading, Notice } from "../components/Notice";
 import PlayablePrint from "../components/PlayablePrint";
 import PrintWall from "../components/PrintWall";
@@ -53,6 +55,7 @@ function Actions({ print, follow }: { print: Print; follow: Connection }) {
         ) : (
           <Link className="button button-main" to={`/album/${print.albumId}/new`}>Make your own print</Link>
         )}
+        {!print.isSealed && <LikeButton print={print} />}
         {!print.isOwner && <FollowButton person={print.user} isFollowing={follow.isFollowing} followsYou={follow.followsYou} />}
         <button type="button" className="button" onClick={copy}>Copy link</button>
         {print.isOwner && <Link to={`/p/${print.id}/edit`}>Edit</Link>}
@@ -115,6 +118,7 @@ function PrintPage() {
           <p><Link to={`/album/${print.albumId}`}>Songs and story of this album</Link></p>
         </div>
       </article>
+      {!print.isSealed && <Comments key={print.id} print={print} />}
       {rest.length > 0 && (
         <div className="neutral">
           <section>

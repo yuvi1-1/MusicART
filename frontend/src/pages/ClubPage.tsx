@@ -1,5 +1,6 @@
-import { useEffect, useState, type FormEvent } from "react";
+import { useEffect, useState } from "react";
 import { Link, Navigate, useNavigate, useParams } from "react-router-dom";
+import AlbumSearch from "../components/AlbumSearch";
 import { LoadFailed, Loading, Notice } from "../components/Notice";
 import PrintCanvas from "../components/PrintCanvas";
 import { Stars } from "../components/Stars";
@@ -8,7 +9,7 @@ import { compare } from "../lib/compare";
 import { useUser } from "../lib/session";
 import { shareLink } from "../lib/share";
 import { plural, printLabel, timeLeft, titleWidth, useTitle } from "../lib/words";
-import type { AlbumSummary, ClubDetails, Print } from "../types";
+import type { ClubDetails, Print } from "../types";
 
 const SEEN = "musicart_reveals";
 
@@ -23,48 +24,15 @@ function seenReveals(): string[] {
 
 /** Find and choose the album for the next week. */
 function Picker({ clubId, onPicked }: { clubId: string; onPicked: () => void }) {
-  const [text, setText] = useState("");
-  const [term, setTerm] = useState("");
-  const [problem, setProblem] = useState("");
-  const { data, error, loading } = useApi<{ albums: AlbumSummary[] }>(term ? `/music/search?q=${encodeURIComponent(term)}` : null);
-
-  async function pick(albumId: string) {
-    setProblem("");
-    try {
-      await api(`/clubs/${clubId}/rounds`, { method: "POST", body: { albumId } });
-      onPicked();
-    } catch (caught) {
-      setProblem(errorText(caught));
-    }
-  }
-
-  function search(event: FormEvent) {
-    event.preventDefault();
-    setTerm(text.trim());
-  }
-
   return (
-    <div className="picker">
-      <form role="search" className="search search-large" onSubmit={search}>
-        <input type="search" aria-label="Search for an album to pick" placeholder="Album or artist" maxLength={80} value={text} onChange={(event) => setText(event.target.value)} />
-        <button type="submit">Search</button>
-      </form>
-      {(problem || error) && <p className="problem" role="alert">{problem || error?.message}</p>}
-      {loading && <p className="hint" role="status">Searching</p>}
-      {data?.albums.length === 0 && <p>Nothing found. Check the spelling, or try the artist’s name.</p>}
-      {data && data.albums.length > 0 && (
-        <ul className="albums">
-          {data.albums.slice(0, 12).map((album) => (
-            <li key={album.albumId}>
-              <img src={album.artworkUrl} alt="" width="300" height="300" loading="lazy" />
-              <b>{album.name}</b>
-              <span>{album.artistName}</span>
-              <button type="button" className="button" aria-label={`Pick ${album.name}`} onClick={() => pick(album.albumId)}>Pick this</button>
-            </li>
-          ))}
-        </ul>
-      )}
-    </div>
+    <AlbumSearch
+      label="Search for an album to pick"
+      button="Pick this"
+      onPick={async ({ albumId }) => {
+        await api(`/clubs/${clubId}/rounds`, { method: "POST", body: { albumId } });
+        onPicked();
+      }}
+    />
   );
 }
 

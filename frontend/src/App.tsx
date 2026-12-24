@@ -5,6 +5,7 @@ import PlayerBar from "./components/PlayerBar";
 import SiteFooter from "./components/SiteFooter";
 import SiteHeader from "./components/SiteHeader";
 import { useUser } from "./lib/session";
+import ActivityPage from "./pages/ActivityPage";
 import AlbumPage from "./pages/AlbumPage";
 import ArtistPage from "./pages/ArtistPage";
 import AuthPage from "./pages/AuthPage";
@@ -12,9 +13,12 @@ import ClubPage from "./pages/ClubPage";
 import ClubsPage from "./pages/ClubsPage";
 import ComposePage from "./pages/ComposePage";
 import { DuetInvitePage, DuetPage } from "./pages/DuetPage";
+import FourPage from "./pages/FourPage";
 import GalleryPage from "./pages/GalleryPage";
 import HomePage from "./pages/HomePage";
 import JoinPage from "./pages/JoinPage";
+import ListPage from "./pages/ListPage";
+import NewListPage from "./pages/NewListPage";
 import NotFoundPage from "./pages/NotFoundPage";
 import PeoplePage from "./pages/PeoplePage";
 import PrintPage from "./pages/PrintPage";
@@ -84,6 +88,10 @@ function App() {
             <Route path="/join/:code" element={<JoinPage />} />
             <Route path="/duet/:left" element={<DuetInvitePage />} />
             <Route path="/duet/:left/:right" element={<DuetPage />} />
+            <Route path="/four" element={<FourPage />} />
+            <Route path="/activity" element={<ActivityPage />} />
+            <Route path="/lists/new" element={<NewListPage />} />
+            <Route path="/list/:id" element={<ListPage />} />
             <Route path="/me/:page" element={<MyPage />} />
             <Route path="/settings" element={<SettingsPage />} />
             <Route path="/privacy" element={<PrivacyPage />} />

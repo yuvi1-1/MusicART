@@ -1,6 +1,6 @@
 import { Link } from "react-router-dom";
 import type { Print } from "../types";
-import { printLabel, shortDate } from "../lib/words";
+import { plural, printLabel, shortDate } from "../lib/words";
 import PrintCanvas from "./PrintCanvas";
 
 interface Props {
@@ -30,6 +30,9 @@ function PrintWall({ prints, caption, feature = false, linkTo = "print" }: Props
                   {caption === "album" && print.artistName}
                   {caption === "person" && shortDate(print.listenedOn)}
                 </span>
+                {Boolean(print.likes || print.comments) && (
+                  <span>{[print.likes && plural(print.likes, "like"), print.comments && plural(print.comments, "comment")].filter(Boolean).join(", ")}</span>
+                )}
                 {print.isSealed && <em>Hidden until your club finishes</em>}
                 {big && print.note && <q>{print.note}</q>}
               </span>

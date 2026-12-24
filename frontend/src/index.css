@@ -284,7 +284,7 @@ main > section > h2,
   gap: 14px 20px;
 }
 
-input:not([type="radio"], [type="range"]),
+input:not([type="radio"], [type="range"], [type="checkbox"]),
 textarea {
   width: 100%;
   padding: 11px 13px 10px;
@@ -1256,6 +1256,337 @@ input[type="radio"] {
   font-size: 1.15rem;
 }
 
+/* Four favourites: one sheet, each quarter on its own album's colour */
+
+.four {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+}
+
+.four a {
+  display: block;
+  color: inherit;
+  text-decoration: none;
+}
+
+.four a:hover b {
+  text-decoration: underline;
+}
+
+.four .wall-caption {
+  padding-right: 14px;
+}
+
+.four .mood {
+  display: block;
+}
+
+.four .mood > span {
+  display: none;
+}
+
+.four .mood-dot {
+  width: 20px;
+  height: 20px;
+  margin: -10px 0 0 -10px;
+}
+
+.four .mood-keys:focus-within {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  padding: 10px 14px 0 0;
+}
+
+.four-gap {
+  display: grid;
+  place-items: center;
+  aspect-ratio: 4 / 5;
+  border: 1.5px dashed var(--line);
+  color: var(--quiet);
+}
+
+.four li + li .four-gap {
+  border-left: 0;
+}
+
+.four-gap.is-next {
+  background: var(--paper);
+  color: var(--ink);
+  font-weight: 650;
+}
+
+.four-page h1 {
+  scroll-margin-top: 20px;
+}
+
+.invite {
+  display: grid;
+  justify-items: start;
+  gap: 16px;
+}
+
+main > .invite > h2,
+.neutral > .invite > h2,
+main > .comments > h2,
+main > .four-search > h2 {
+  margin: 0;
+}
+
+.invite .four {
+  width: 100%;
+  margin-top: 14px;
+}
+
+/* Likes, comments and activity */
+
+.like {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.heart {
+  width: 20px;
+  height: 20px;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 2;
+}
+
+.heart.is-filled {
+  fill: currentColor;
+}
+
+.like[aria-pressed="true"] {
+  background: var(--button);
+  border-color: var(--button);
+  color: var(--on-button);
+}
+
+.comments {
+  display: grid;
+  gap: 26px;
+  max-width: 40em;
+}
+
+.comments ol {
+  display: grid;
+  gap: 22px;
+}
+
+.comments form {
+  display: grid;
+  justify-items: start;
+  gap: 14px;
+}
+
+.comments label {
+  display: grid;
+  gap: 6px;
+  width: 100%;
+  font-weight: 650;
+}
+
+.comment-by a {
+  color: inherit;
+  font-weight: 650;
+}
+
+.comment-by time,
+.activity time {
+  color: var(--quiet);
+  font-size: 0.94rem;
+}
+
+.comment-text {
+  overflow-wrap: anywhere;
+  white-space: pre-line;
+}
+
+.comment-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px 18px;
+  font-size: 0.94rem;
+}
+
+.activity {
+  max-width: 44em;
+}
+
+.activity li {
+  border-bottom: 1px solid var(--line);
+}
+
+.activity a {
+  display: grid;
+  grid-template-columns: 52px minmax(0, 1fr);
+  align-items: center;
+  gap: 16px;
+  padding: 12px 0;
+  color: inherit;
+  text-decoration: none;
+}
+
+.activity .is-new a {
+  background: var(--paper);
+  box-shadow: 12px 0 var(--paper), -12px 0 var(--paper);
+}
+
+.activity a:hover b {
+  text-decoration: underline;
+}
+
+.activity a > span:last-child {
+  display: grid;
+  gap: 2px;
+  overflow-wrap: anywhere;
+}
+
+.activity q {
+  display: -webkit-box;
+  overflow: hidden;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
+}
+
+.bell {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.icon.only-small {
+  display: none;
+}
+
+.bell b {
+  min-width: 1.5em;
+  padding: 0.12em 0.4em 0;
+  background: var(--button);
+  color: var(--on-button);
+  font-size: 0.82rem;
+  line-height: 1.45;
+  text-align: center;
+}
+
+/* Lists: records on a shelf */
+
+.shelf {
+  --spine: clamp(44px, 7vw, 92px);
+  display: block;
+  width: 100%;
+  height: clamp(170px, 24vw, 320px);
+}
+
+.shelf-empty {
+  border: 1.5px dashed var(--line);
+}
+
+.lists {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(min(100%, 300px), 1fr));
+  gap: 32px clamp(18px, 3vw, 40px);
+}
+
+.lists .shelf {
+  --spine: 44px;
+  height: 150px;
+  margin-bottom: 10px;
+}
+
+.lists a,
+.lists a > b,
+.lists a > span {
+  display: block;
+  color: inherit;
+  line-height: 1.35;
+  text-decoration: none;
+  overflow-wrap: anywhere;
+}
+
+.lists a > b {
+  font-size: 1.15rem;
+}
+
+.lists a > span:last-child {
+  color: var(--quiet);
+}
+
+.lists a:hover b {
+  text-decoration: underline;
+}
+
+.list-form {
+  max-width: 40em;
+}
+
+.list-albums {
+  display: grid;
+  gap: 26px;
+  max-width: 44em;
+}
+
+.list-albums li {
+  display: grid;
+  grid-template-columns: clamp(84px, 18vw, 130px) minmax(0, 1fr);
+  align-items: start;
+  gap: 18px;
+}
+
+.list-albums img {
+  width: 100%;
+  background: var(--wall-deep);
+}
+
+.list-albums b {
+  display: block;
+  font-size: 1.2rem;
+  line-height: 1.25;
+  overflow-wrap: anywhere;
+}
+
+.list-albums b a {
+  color: inherit;
+}
+
+.list-albums span {
+  color: var(--quiet);
+}
+
+.list-albums div > p {
+  margin-top: 6px;
+}
+
+.list-albums div > input {
+  margin: 8px 0 2px;
+}
+
+.list-albums.is-editing li {
+  grid-template-columns: 76px minmax(0, 1fr);
+}
+
+.add-to-list {
+  flex-basis: 100%;
+  display: grid;
+  gap: 10px;
+  padding: 14px 16px;
+  background: var(--paper);
+}
+
+.add-to-list ul {
+  display: grid;
+  gap: 6px;
+}
+
+input[type="checkbox"] {
+  width: 1.05em;
+  height: 1.05em;
+  margin: 0 6px 0 0;
+  accent-color: var(--button);
+  vertical-align: -0.12em;
+}
+
 /* One print */
 
 .exhibit {
@@ -1819,6 +2150,40 @@ main > section > h2 a,
 
   .only-small {
     display: inline;
+  }
+
+  .icon.only-small {
+    display: block;
+  }
+
+  .four {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+
+  .four li:nth-child(n + 3) {
+    margin-top: 18px;
+  }
+
+  /* One small row until all four are there, so the search stays in reach. */
+  .four.is-picking {
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+  }
+
+  .four.is-picking li {
+    margin-top: 0;
+    font-size: 0.8rem;
+    line-height: 1.3;
+    text-align: center;
+  }
+
+  .four.is-picking .wall-caption {
+    padding-right: 6px;
+    font-size: inherit;
+    text-align: left;
+  }
+
+  .four.is-picking .mood-dot {
+    display: none;
   }
 
   .only-large {

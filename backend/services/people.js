@@ -1,6 +1,7 @@
 const User = require("../models/User");
 const Print = require("../models/Print");
 const Follow = require("../models/Follow");
+const Block = require("../models/Block");
 const { HttpError } = require("../middleware/errors");
 
 const same = (a, b) => Boolean(a && b) && String(a._id) === String(b._id);
@@ -14,13 +15,14 @@ async function findOwner(handle) {
 /** How a gallery's owner and the person looking at it are connected. */
 async function connection(owner, viewer) {
   const other = viewer && !same(owner, viewer);
-  const [followers, following, isFollowing, followsYou] = await Promise.all([
+  const [followers, following, isFollowing, followsYou, isBlocked] = await Promise.all([
     Follow.countDocuments({ following: owner._id }),
     Follow.countDocuments({ follower: owner._id }),
     other ? Follow.exists({ follower: viewer._id, following: owner._id }) : null,
     other ? Follow.exists({ follower: owner._id, following: viewer._id }) : null,
+    other ? Block.exists({ blocker: viewer._id, blocked: owner._id }) : null,
   ]);
-  return { followers, following, isFollowing: Boolean(isFollowing), followsYou: Boolean(followsYou) };
+  return { followers, following, isFollowing: Boolean(isFollowing), followsYou: Boolean(followsYou), isBlocked: Boolean(isBlocked) };
 }
 
 /** People as a list shows them: their name, and their newest print as a face. */

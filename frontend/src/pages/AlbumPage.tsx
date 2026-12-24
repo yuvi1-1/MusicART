@@ -1,18 +1,21 @@
 import { useMemo, useState } from "react";
 import { Link, useNavigate, useParams } from "react-router-dom";
+import AddToList from "../components/AddToList";
 import BigTitle from "../components/BigTitle";
 import { AppLinks, FullAlbum } from "../components/ListenOn";
 import { LoadFailed, Loading, Notice, PartFailed } from "../components/Notice";
 import PlayablePrint from "../components/PlayablePrint";
 import PrintWall from "../components/PrintWall";
+import { ListCards } from "../components/Shelf";
 import Sleeve from "../components/Sleeve";
 import SleeveNotes from "../components/SleeveNotes";
 import { Stars } from "../components/Stars";
 import { api, errorText, useApi } from "../lib/api";
+import { plainArt } from "../lib/plainArt";
 import { useRoom } from "../lib/room";
 import { useUser } from "../lib/session";
 import { plural, shortCredit, useTitle } from "../lib/words";
-import type { Album, AlbumStory, Art, Favorite, Print } from "../types";
+import type { Album, AlbumList, AlbumStory, Favorite, Print } from "../types";
 
 function SaveButton({ albumId }: { albumId: string }) {
   const user = useUser();
@@ -43,22 +46,12 @@ function SaveButton({ albumId }: { albumId: string }) {
   );
 }
 
-/** The album as nobody in particular heard it: calm, light and finished. */
-const plainArt = (album: Album): Art => ({
-  palette: album.palette,
-  bands: album.tracks.map((track) => Math.round(track.durationMs / 1000) || 180),
-  energy: 0.2,
-  light: 0.8,
-  rating: 5,
-  favouriteTrack: null,
-  seed: Number(album.albumId) % 65536,
-});
-
 function AlbumPage() {
   const { id } = useParams();
   const { data, error, loading, reload } = useApi<{ album: Album; printCount: number; averageRating: number | null; hasYoutube: boolean }>(`/music/albums/${id}`);
   const wall = useApi<{ prints: Print[] }>(data ? `/music/albums/${id}/prints` : null);
   const about = useApi<{ story: AlbumStory | null }>(data ? `/music/albums/${id}/story` : null);
+  const lists = useApi<{ lists: AlbumList[] }>(data ? `/music/albums/${id}/lists` : null);
   const album = data?.album;
   const art = useMemo(() => album && plainArt(album), [album]);
   useRoom(album?.palette);
@@ -94,6 +87,7 @@ function AlbumPage() {
           <div className="actions">
             {hasSongs && <Link className="button button-main" to={`/album/${album.albumId}/new`}>Make your print</Link>}
             <SaveButton albumId={album.albumId} />
+            <AddToList key={album.albumId} albumId={album.albumId} />
           </div>
           {!hasSongs && <p className="hint">Apple has no track list for this one, so it cannot be drawn.</p>}
         </div>
@@ -134,6 +128,12 @@ function AlbumPage() {
           )}
           {wall.data && wall.data.prints.length > 0 && <PrintWall prints={wall.data.prints} caption="person" />}
         </section>
+        {lists.data && lists.data.lists.length > 0 && (
+          <section>
+            <h2>On these lists</h2>
+            <ListCards lists={lists.data.lists} showOwner />
+          </section>
+        )}
       </div>
     </>
   );

@@ -23,6 +23,8 @@
     { "source": "/album/:id", "destination": "/api" },
     { "source": "/artist/:id", "destination": "/api" },
     { "source": "/join/:code", "destination": "/api" },
+    { "source": "/four", "destination": "/api" },
+    { "source": "/list/:id", "destination": "/api" },
     { "source": "/@:handle", "destination": "/api" },
     { "source": "/@:handle/:page", "destination": "/api" },
     { "source": "/duet/:left", "destination": "/api" },

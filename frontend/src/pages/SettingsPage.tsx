@@ -169,6 +169,36 @@ function DeleteAccount({ user }: { user: User }) {
   );
 }
 
+function BlockedPeople() {
+  const { data, reload } = useApi<{ people: { username: string; handle: string }[] }>("/people/blocked");
+  const [problem, setProblem] = useState("");
+  if (!data?.people.length) return null;
+
+  async function unblock(handle: string) {
+    try {
+      await api(`/people/${encodeURIComponent(handle)}/block`, { method: "DELETE" });
+      reload();
+    } catch (error) {
+      setProblem(errorText(error));
+    }
+  }
+
+  return (
+    <section className="settings members">
+      <h2>People you blocked</h2>
+      <ul>
+        {data.people.map((person) => (
+          <li key={person.handle}>
+            {person.username}
+            <button type="button" className="link" aria-label={`Unblock ${person.username}`} onClick={() => unblock(person.handle)}>Unblock</button>
+          </li>
+        ))}
+      </ul>
+      {problem && <p className="problem" role="alert">{problem}</p>}
+    </section>
+  );
+}
+
 function SettingsPage() {
   const saved = useUser();
   const passwordTurnedOff = Boolean(useLocation().state?.passwordTurnedOff);
@@ -200,9 +230,10 @@ function SettingsPage() {
         </section>
       )}
       {user?.hasPassword && !user.hasGoogle && <ConnectGoogle onChanged={reload} />}
+      <BlockedPeople />
       <section className="settings">
         <h2>Your data</h2>
-        <p>Get a copy of every print, note, saved album and follow, in one file. <Link to="/privacy">What we keep, and why</Link></p>
+        <p>Get a copy of everything you made and saved here, in one file. <Link to="/privacy">What we keep, and why</Link></p>
         <DownloadData handle={saved.handle} />
         {user && <DeleteAccount user={user} />}
       </section>

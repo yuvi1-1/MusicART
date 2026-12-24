@@ -3,6 +3,7 @@ const Club = require("../models/Club");
 const Print = require("../models/Print");
 const Follow = require("../models/Follow");
 const { same, findOwner, connection, describePeople } = require("../services/people");
+const { checkNotBlocked } = require("../services/social");
 const { HttpError } = require("../middleware/errors");
 
 const LIST_LIMIT = 500;
@@ -12,6 +13,7 @@ const TWO_WEEKS = 14 * 24 * 60 * 60 * 1000;
 async function follow(req, res) {
   const owner = await findOwner(req.params.handle);
   if (same(owner, req.user)) throw new HttpError(400, "This is your own gallery");
+  await checkNotBlocked(owner, req.user);
   const pair = { follower: req.user._id, following: owner._id };
   try {
     await Follow.updateOne(pair, { $setOnInsert: pair }, { upsert: true });
